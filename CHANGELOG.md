@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-17
+
+### Removed
+
+- **Unused foreground-service permissions** (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `FOREGROUND_SERVICE_SPECIAL_USE`) dropped from the Android manifest. No foreground service exists (session bells use exact alarms), and Google Play requires a justification and demo video for every declared type. Add them back only alongside a real `<service>`.
+
 ## [0.7.0] - 2026-06-22
 
 ### Theme: Native Android

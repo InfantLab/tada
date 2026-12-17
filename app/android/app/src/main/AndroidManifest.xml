@@ -63,11 +63,8 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Wake the screen for session timing (Phase 4.3) -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Active-session foreground service (Phase 4.2). FGS_SPECIAL_USE is the
-         Android 14+ category for "ongoing user-initiated activity" like a
-         meditation timer; we declare the more specific FGS_MEDIA_PLAYBACK
-         too because session bells are media playback. -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- No FOREGROUND_SERVICE* permissions: no foreground service is implemented
+         (bells use exact alarms). Play Console demands a per-type declaration +
+         demo video for every declared FGS type and rejects unused ones, so only
+         add them back alongside a real <service> (roadmap: Phase 4.2). -->
 </manifest>
