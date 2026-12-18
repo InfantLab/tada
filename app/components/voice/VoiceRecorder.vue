@@ -9,6 +9,7 @@ import {
   supportsWebSpeech,
   supportsMediaRecorder,
   getBrowserName,
+  isMobileDevice,
 } from "~/utils/voiceBrowserSupport";
 
 interface Props {
@@ -112,12 +113,20 @@ async function startOrStopRecording() {
       return;
     }
 
+    liveText.value = "";
+
+    // Android (Capacitor WebView and mobile Chrome): never run Web Speech
+    // alongside MediaRecorder. Android gives the mic to one consumer, so the
+    // pair yields silence in the recording or a truncated live transcript —
+    // and any partial transcript suppresses the Whisper fallback below.
+    // Record only; the audioBlob watcher then transcribes with Whisper.
+    if (isMobileDevice() && /Android/i.test(navigator.userAgent)) return;
+
     // Small delay to ensure microphone is fully active before starting speech recognition
     // This helps avoid race conditions between MediaRecorder and Web Speech API
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     // Start live transcription in parallel
-    liveText.value = "";
     await transcription.startLiveTranscription({
       onInterim: (text) => {
         liveText.value = text;
@@ -208,7 +217,7 @@ watch(
       let errorMessage: string;
       const errorLower = (transcription.error.value || "").toLowerCase();
 
-      if (voiceCapture.duration.value < 1) {
+      if (voiceCapture.duration.value < 1000) {
         errorMessage =
           "Recording was too short. Hold the button longer and speak clearly.";
       } else if (

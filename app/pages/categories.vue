@@ -500,7 +500,7 @@ function getSubcatDisplayEmoji(catSlug: string, subcatSlug: string): string {
                     <button
                       v-if="isCustomSubcategory(cat.slug, sub.slug)"
                       type="button"
-                      class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                      class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full text-xs flex items-center justify-center [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
                       title="Remove subcategory"
                       @click.stop="removeSubcategory(cat.slug, sub.slug)"
                     >

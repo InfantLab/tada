@@ -75,9 +75,10 @@ export function useSessionNotifications() {
 
   // ── Native path ──────────────────────────────────────────────────────────
 
-  async function scheduleNative(sessionId: string, bells: SessionBell[]): Promise<void> {
+  // Returns true when the OS now owns this session's bells (permission granted).
+  async function scheduleNative(sessionId: string, bells: SessionBell[]): Promise<boolean> {
     const perm = await LocalNotifications.requestPermissions();
-    if (perm.display !== "granted") return;
+    if (perm.display !== "granted") return false;
 
     await ensureExactAlarms();
 
@@ -85,7 +86,7 @@ export function useSessionNotifications() {
 
     const now = Date.now();
     const future = bells.filter((b) => b.atMs > now);
-    if (!future.length) return;
+    if (!future.length) return true;
 
     const ids: number[] = [];
     await LocalNotifications.schedule({
@@ -105,6 +106,7 @@ export function useSessionNotifications() {
     });
 
     sessionIds.set(sessionId, ids);
+    return true;
   }
 
   async function cancelNative(sessionId: string): Promise<void> {
@@ -178,12 +180,20 @@ export function useSessionNotifications() {
     return ensureWebPermission();
   }
 
-  async function schedule(sessionId: string, bells: SessionBell[]): Promise<void> {
+  /**
+   * Schedule a session's bells. Resolves true when native OS notifications
+   * now own the bells — the caller must then NOT also play them in-page,
+   * or every bell rings twice (live <audio> + notification sound), and
+   * again late when throttled JS catches up after the screen unlocks.
+   * The web SW path resolves false: the SW already stays silent while the
+   * page is visible, so in-page audio remains the primary bell there.
+   */
+  async function schedule(sessionId: string, bells: SessionBell[]): Promise<boolean> {
     if (isNative) {
-      await scheduleNative(sessionId, bells);
-    } else {
-      await scheduleServiceWorker(sessionId, bells);
+      return scheduleNative(sessionId, bells).catch(() => false);
     }
+    await scheduleServiceWorker(sessionId, bells);
+    return false;
   }
 
   async function cancel(sessionId: string): Promise<void> {

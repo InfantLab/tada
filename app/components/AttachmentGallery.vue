@@ -220,7 +220,7 @@ onUnmounted(() => {
         <!-- Remove button (edit mode) -->
         <button
           v-if="editable"
-          class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-bold"
+          class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500 text-white [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-bold"
           title="Remove"
           @click.stop="emit('remove', attachment.id)"
         >

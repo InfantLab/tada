@@ -460,7 +460,7 @@ const intervalProgress = computed(() => {
     const intrvls =
       fixedIntervals.value.length > 0
         ? fixedIntervals.value
-        : [targetMinutes.value];
+        : [targetMinutes.value * 60];
     const cumulative = buildCumulativeTargets(intrvls);
     const prevTarget =
       nextIntervalIndex.value > 0
@@ -556,7 +556,7 @@ function timerTick() {
     const intrvls =
       fixedIntervals.value.length > 0
         ? fixedIntervals.value
-        : [targetMinutes.value];
+        : [targetMinutes.value * 60];
     const cumulative = buildCumulativeTargets(intrvls);
 
     // Handle potentially jumping past multiple intervals (backgrounded tab)
@@ -688,12 +688,22 @@ function computeBellSchedule(): ScheduledBell[] {
   return bells;
 }
 
+// True while native OS notifications own this session's interval/completion
+// bells (Capacitor Android). playBell() then stays silent for those bells —
+// otherwise each one rings twice, and again late when the throttled JS timer
+// catches up after the screen is unlocked.
+const nativeBellsActive = ref(false);
+
 function scheduleBellsForCurrentSession() {
   if (!sessionId.value) return;
-  void notifications.schedule(sessionId.value, computeBellSchedule());
+  const id = sessionId.value;
+  void notifications.schedule(id, computeBellSchedule()).then((owned) => {
+    if (sessionId.value === id && !isPaused.value) nativeBellsActive.value = owned;
+  });
 }
 
 function cancelScheduledBells() {
+  nativeBellsActive.value = false;
   if (!sessionId.value) return;
   void notifications.cancel(sessionId.value);
 }
@@ -875,6 +885,8 @@ function playBell(
 ) {
   // Skip interval bells if noIntervalBells is enabled
   if (bellType === "interval" && noIntervalBells.value) return;
+  // Native notifications are already ringing this bell — don't double it.
+  if (bellType === "interval" && nativeBellsActive.value) return;
 
   let bellToPlay: string;
 
