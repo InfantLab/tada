@@ -80,7 +80,7 @@
     "additionalDirectories": [
       "/tmp",
       "/workspaces/tada/specs",
-      "C:\\Users\\caspar\\scripts",
+      "C:\\Users\\caspar\\code\\scripts",
       "/workspaces/tada/.claude",
       "/workspaces/tada/app/server/api/weekly-rhythms/messages"
     ]

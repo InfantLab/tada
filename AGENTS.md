@@ -52,11 +52,11 @@ Types and categories are **open strings** — just use them, no enum changes nee
 | [design/SDR.md](design/SDR.md)               | Software requirements — THE source of truth |
 | [design/philosophy.md](design/philosophy.md) | Vision, principles, tone                    |
 | [design/ontology.md](design/ontology.md)     | Entry types, categories, emojis             |
-| [design/roadmap.md](design/roadmap.md)       | Feature roadmap by version                  |
+| [ROADMAP.md](ROADMAP.md)       | Feature roadmap by version                  |
 
 ### Current Version: v0.5.0
 
-See [design/roadmap.md](design/roadmap.md) for full details. Key features:
+See [ROADMAP.md](ROADMAP.md) for full details. Key features:
 
 - Voice input across all entry pages (Ta-Da!, Moments, Tally, Sessions)
 - Magic moments capture
@@ -157,7 +157,7 @@ tada/
 │   └── utils/              # Client utilities
 ├── design/                 # Design documents (SDR, philosophy, ontology)
 ├── docs/                   # Developer documentation
-└── specs/                  # Feature specifications
+└── docs/specs/             # Shipped feature specifications
 ```
 
 ## Commands (File-Scoped)
@@ -319,7 +319,7 @@ docs: update testing guide
 - `design/SDR.md` — Software requirements (THE source of truth)
 - `design/philosophy.md` — Vision and principles
 - `design/decisions.md` — Technical decisions
-- `design/roadmap.md` — Feature roadmap
+- `ROADMAP.md` — Feature roadmap
 
 ## Voice Input System (v0.3.0)
 
@@ -365,7 +365,7 @@ POST /api/voice/validate-key # Validate user-provided API keys
 
 ## CSV Import Feature (v0.2.0+)
 
-**Status:** 73% complete. See [`docs/CSV_IMPORT_COMPLETION_REVIEW.md`](docs/CSV_IMPORT_COMPLETION_REVIEW.md) for detailed analysis.
+**Status:** 73% complete. See [`docs/archive/reports/CSV_IMPORT_COMPLETION_REVIEW.md`](docs/archive/reports/CSV_IMPORT_COMPLETION_REVIEW.md) for detailed analysis.
 
 **Quick Reference:**
 
@@ -412,7 +412,7 @@ GET    /api/import/logs                  # Import audit trail
 
 **New entry type:** Just use it! Types are open strings. Put type-specific data in `data` field.
 
-**CSV import (v0.2.0+):** See `docs/CSV_IMPORT_COMPLETION_REVIEW.md` for full feature status. Quick facts:
+**CSV import (v0.2.0+):** See `docs/archive/reports/CSV_IMPORT_COMPLETION_REVIEW.md` for full feature status. Quick facts:
 
 - Page: `/import` with recipe selector and wizard
 - Built-in Insight Timer recipe auto-created on first access

@@ -74,7 +74,7 @@ Requires admin auth (`ADMIN_USER_IDS` env var) with `admin:users:write` permissi
 
 ## Specification
 
-Full design lives in [`specs/013-ourmoji-module/`](../../specs/013-ourmoji-module/) — see `spec.md`, `data-model.md`, and `contracts/openapi.yaml`.
+Full design lives in [`specs/013-ourmoji-module/`](../specs/013-ourmoji-module/) — see `spec.md`, `data-model.md`, and `contracts/openapi.yaml`.
 
 ## Related docs
 

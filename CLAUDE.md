@@ -217,5 +217,5 @@ Read before making major changes:
 - `design/SDR.md` — Software requirements (source of truth)
 - `design/philosophy.md` — Vision and principles
 - `design/ontology.md` — Entry types, categories, emojis
-- `design/roadmap.md` — Feature roadmap
+- `ROADMAP.md` — Feature roadmap
 - `docs/dev/android-build-handover.md` — Full Android toolchain docs

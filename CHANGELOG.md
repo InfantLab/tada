@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Dream voice capture on Android**: the app now records first and transcribes with Whisper afterwards, instead of running live speech recognition at the same time (Android lets only one thing hold the microphone, which broke the capture). The "too short" check now compares milliseconds correctly.
+- **Session bells ring once**: when the phone's scheduled notifications own the bells, the page no longer plays them as well.
+- **Invisible buttons on touch screens**: the day-timeline style switch (which silently flipped every strip to the minimal style when tapped by accident) now only appears on devices with a mouse; the remove-attachment and remove-subcategory buttons are now always visible on touch screens instead of invisible but tappable.
+
+### Changed
+
+- Docs reorganised: one product roadmap at `ROADMAP.md`, release notes in `docs/releases/`, shipped feature specs in `docs/specs/`, old plans and reports in `docs/archive/`.
+
+### Removed
+
+- Personal import data (`old_data/`) and local Claude Code settings files are no longer tracked in the repository. A broken `.gitignore` line that let the settings in is fixed.
+
 ## [0.7.5] - 2026-12-17
 
 ### Removed

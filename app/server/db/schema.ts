@@ -1228,7 +1228,7 @@ export type NewFcmToken = typeof fcmTokens.$inferInsert;
 // Daily Ourmoji entries live in the existing `entries` table with type
 // `ourmoji`. The tables below back the dream experiment orchestration:
 // runs, participants, nightly assignments, morning submissions, and
-// notification delivery audit. See specs/013-ourmoji-module/data-model.md.
+// notification delivery audit. See docs/specs/013-ourmoji-module/data-model.md.
 // ============================================================================
 
 export type OurmojiExperimentStatus =

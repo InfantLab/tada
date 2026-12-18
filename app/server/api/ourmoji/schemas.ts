@@ -2,7 +2,7 @@
  * Zod request/response schemas for Ourmoji API endpoints.
  *
  * Phase 1 scaffolding — schemas mirror the OpenAPI contract in
- * `specs/013-ourmoji-module/contracts/openapi.yaml`. Endpoint handlers
+ * `docs/specs/013-ourmoji-module/contracts/openapi.yaml`. Endpoint handlers
  * (Phase 3+) import these for validation.
  */
 

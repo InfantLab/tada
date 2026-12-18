@@ -261,7 +261,7 @@ See [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) for full development work
 
 **Future:** v0.6.0+ — Integrations (Obsidian, Apple Health, Zapier)
 
-See [design/roadmap.md](design/roadmap.md) and [CHANGELOG.md](CHANGELOG.md) for details.
+See [ROADMAP.md](ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md) for details.
 
 ## Resources
 
@@ -281,7 +281,7 @@ See [design/roadmap.md](design/roadmap.md) and [CHANGELOG.md](CHANGELOG.md) for 
 - **🎨 [Visual Design](design/visual%20design.md)** — UI/UX guidelines
 - **📊 [Ontology](design/ontology.md)** — Entry type system
 - **🧩 [Modularity](design/modularity.md)** — Module architecture decision
-- **🗺️ [Roadmap](design/roadmap.md)** — Future plans
+- **🗺️ [Roadmap](ROADMAP.md)** — Future plans
 
 ### Other
 
@@ -294,7 +294,7 @@ See [design/roadmap.md](design/roadmap.md) and [CHANGELOG.md](CHANGELOG.md) for 
 We welcome contributions! Quick checklist:
 
 1. ✅ Read [design/philosophy.md](design/philosophy.md) — Understand the "why"
-2. ✅ Check [design/roadmap.md](design/roadmap.md) — See what's planned
+2. ✅ Check [ROADMAP.md](ROADMAP.md) — See what's planned
 3. ✅ Read [MODULES.md](MODULES.md) — Understand the module system
 4. ✅ Follow conventional commits — `feat:`, `fix:`, `docs:`, etc.
 5. ✅ Update docs if changing behavior

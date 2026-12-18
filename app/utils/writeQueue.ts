@@ -2,7 +2,7 @@
  * IndexedDB-backed queue for entry-creation POSTs that fail due to a
  * genuine network error (airplane mode, no signal) rather than a
  * validation error. Scoped narrowly to `POST /api/entries` — see
- * docs/plans (offline Tier 2 scope decision): editing/deleting offline
+ * docs/archive/plans (offline Tier 2 scope decision): editing/deleting offline
  * is not queued, only creation.
  *
  * Mirrors apiCache.ts's style: every method swallows IndexedDB errors,

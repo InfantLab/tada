@@ -41,7 +41,7 @@ The "save timer state, resume gracefully" mitigation handles correctness — ela
 
 **Phase 1 (PWA hardening) is not throwaway:** service-worker-scheduled notifications, recovery UX on visibility change, and a "screen off" mode toggle benefit current PWA users immediately AND become the foundation the Capacitor build inherits.
 
-Full plan: [`docs/plans/native-android.md`](../docs/plans/native-android.md). Roadmap entry: v0.7.0 in [`design/roadmap.md`](roadmap.md).
+Full plan: [`docs/archive/plans/native-android.md`](../docs/archive/plans/native-android.md). Roadmap entry: v0.7.0 in [`ROADMAP.md`](../ROADMAP.md).
 
 ---
 

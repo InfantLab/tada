@@ -13,7 +13,7 @@
  * fallback (null on miss, false on put failure). Cache failures must never
  * break a UI flow; the worst outcome is a network-only experience.
  *
- * See docs/plans/native-android.md §2.5 and the memory entry
+ * See docs/archive/plans/native-android.md §2.5 and the memory entry
  * `project_v070_offline_android.md`.
  */
 

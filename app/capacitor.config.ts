@@ -7,7 +7,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * with `npm run build:capacitor`, then sync to the native project with
  * `npx cap sync android` before opening Android Studio.
  *
- * Phase 3 of v0.7.0 — see docs/plans/native-android.md.
+ * Phase 3 of v0.7.0 — see docs/archive/plans/native-android.md.
  */
 const config: CapacitorConfig = {
   appId: "living.tada.app",

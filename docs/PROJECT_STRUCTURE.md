@@ -9,7 +9,6 @@ tada/
 ├── app/                          # Nuxt 3 application (main codebase)
 ├── design/                       # Design documents and specifications
 ├── docs/                         # Developer documentation
-├── old_data/                     # Sample/legacy import data
 ├── AGENTS.md                     # AI agent instructions
 ├── CHANGELOG.md                  # Version history
 ├── docker-compose.yml            # Container orchestration

@@ -48,7 +48,7 @@ Documentation for the REST API v1 (released in v0.3.1):
 
 - **[VOICE_AI_ARCHITECTURE.md](./VOICE_AI_ARCHITECTURE.md)** - Voice AI implementation details
 - **[ERROR_HANDLING.md](./ERROR_HANDLING.md)** - Error handling patterns
-- **[CSV_IMPORT_COMPLETION_REVIEW.md](./CSV_IMPORT_COMPLETION_REVIEW.md)** - Import feature review
+- **[CSV_IMPORT_COMPLETION_REVIEW.md](./archive/reports/CSV_IMPORT_COMPLETION_REVIEW.md)** - Import feature review
 - **[DATABASE_LOCATION_MIGRATION.md](./DATABASE_LOCATION_MIGRATION.md)** - Database migration guide
 
 ### Legacy / Reference

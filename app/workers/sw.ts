@@ -104,7 +104,7 @@ self.addEventListener("notificationclick", (event) => {
 // Caveat: Chrome may terminate idle service workers; setTimeout handles are
 // lost on termination. Notification Triggers (where supported) and Capacitor
 // local notifications (Android v1) are the bullet-proof variants — this is
-// the best-effort PWA path. See docs/plans/native-android.md §1.1.
+// the best-effort PWA path. See docs/archive/plans/native-android.md §1.1.
 
 type BellEvent = {
   atMs: number;

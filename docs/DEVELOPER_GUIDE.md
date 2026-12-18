@@ -7,7 +7,7 @@ Welcome to Tada development! This guide covers everything you need to build, tes
 - 🏗️ [Project Structure](PROJECT_STRUCTURE.md) — Codebase organization
 - 🎯 [Design Philosophy](../design/philosophy.md) — Vision and principles
 - 📊 [Entry Ontology](../design/ontology.md) — Classification system
-- 🗺️ [Roadmap](../design/roadmap.md) — Version planning
+- 🗺️ [Roadmap](../ROADMAP.md) — Version planning
 - 📝 [Changelog](../CHANGELOG.md) — Release history
 - 🤖 [Agent Instructions](../AGENTS.md) — AI-assisted development
 
@@ -620,7 +620,7 @@ Tada follows these core principles (from [design/philosophy.md](../design/philos
 1. ✅ Read this guide
 2. ✅ Read [design/philosophy.md](../design/philosophy.md) — Understand the "why"
 3. ✅ Read [design/SDR.md](../design/SDR.md) — Detailed requirements
-4. ✅ Check [design/roadmap.md](../design/roadmap.md) — See what's planned
+4. ✅ Check [ROADMAP.md](../ROADMAP.md) — See what's planned
 5. ✅ Look at open issues on GitHub
 6. ✅ Start with a small contribution
 

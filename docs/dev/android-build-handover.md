@@ -233,7 +233,7 @@ For Play Store uploads. You'll do this once you've generated the signing keystor
 Repo secrets needed:
 
 - `ANDROID_SIGNING_KEY` — base64-encoded contents of `release.keystore`
-- `ANDROID_KEY_ALIAS` — the alias name (e.g. `tada`)
+- `ANDROID_KEY_ALIAS` — the alias name. The real keystore (`app/android/release.keystore`) uses `tada-release`
 - `ANDROID_KEY_PASSWORD` — key password
 - `ANDROID_STORE_PASSWORD` — keystore password
 
@@ -264,6 +264,7 @@ The workflow has a `workflow_dispatch` input for `apiBaseUrl` — handy if you w
 ### Google Play Console — your action items
 
 - ✅ Signup + identity verification (already done by you).
+- ✅ Package name `living.tada.app` registered for Android developer verification (30 Sep 2026, key SHA-256 `4D:E4:F3:D9:…:EE:49:46`). Status "In review" at submission.
 - ⏳ **Recruit 12 closed-testers.** New individual accounts must run a closed-testing track with ≥12 opted-in testers for 14 continuous days before promoting to production. Family + IRL friends + anyone who'll press buttons on a beta. Doesn't block anything yet, but you want the list ready before the first AAB upload.
 - ⏳ App listing — created after the first AAB upload. Bundle ID `living.tada.app` reserves the name.
 - ⏳ App content questionnaire — privacy policy URL (`tada.living/privacy` ✅), data-collection declarations (we collect entries, account email, optional payment via Stripe), target audience (17+, no third-party tracking).
