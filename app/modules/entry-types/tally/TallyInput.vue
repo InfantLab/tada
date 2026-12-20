@@ -7,9 +7,10 @@
  * keeps typing + emoji picker as a clean custom fallback, and retains
  * voice tally capture ("10 push-ups, 12 kettlebells, 30 squats").
  */
-import type { Entry } from "~/server/db/schema";
+import type { Attachment, Entry } from "~/server/db/schema";
 import type { ExtractedTally } from "~/utils/tallyExtractor";
 import type { TallyActionItem } from "~/components/tally/ActionDock.vue";
+import type { PendingPhoto } from "~/components/PhotoPickerStrip.vue";
 import {
   CATEGORY_DEFAULTS,
   getSubcategoriesForCategory,
@@ -22,6 +23,11 @@ import {
 const router = useRouter();
 const toast = useToast();
 const { createEntry, isLoading: isSaving } = useEntryEngine();
+const {
+  uploadPhotosForEntry,
+  fetchAttachmentsByEntryIds,
+  isUploading: isUploadingPhotos,
+} = useAttachments();
 const {
   loadPreferences,
   getTallyPresets,
@@ -53,6 +59,8 @@ const category = ref("movement");
 const subcategory = ref("strength");
 const customEmoji = ref<string>(""); // Explicit override from preset or EmojiPicker
 const notes = ref("");
+const pendingPhotos = ref<PendingPhoto[]>([]);
+const attachmentsByEntry = ref<Record<string, Attachment[]>>({});
 const showCustomPanel = ref(false);
 const showNotesInput = ref(false);
 const showEmojiPicker = ref(false);
@@ -350,6 +358,9 @@ async function fetchEntries() {
       query: { type: "tally", limit: 20 },
     });
     entries.value = data.entries;
+    attachmentsByEntry.value = await fetchAttachmentsByEntryIds(
+      entries.value.map((e) => e.id),
+    );
   } catch (err: unknown) {
     logError("tally.fetchEntries", err);
     error.value = getErrorMessage(err, "Failed to load entries");
@@ -495,7 +506,7 @@ async function handleRemovePreset(name: string) {
 
 async function handleSave() {
   const name = activityName.value.trim();
-  if (!name || count.value < 1 || isSaving.value) return;
+  if (!name || count.value < 1 || isSaving.value || isUploadingPhotos.value) return;
 
   try {
     const result = await createEntry(
@@ -514,7 +525,30 @@ async function handleSave() {
     );
 
     if (result) {
-      toast.success(`⚡ ${count.value} ${activeEmoji.value} ${name} captured!`);
+      let photoSuffix = "";
+      if (pendingPhotos.value.length > 0) {
+        const filesToUpload = pendingPhotos.value.map((p) => p.file);
+        const { uploaded, failed } = await uploadPhotosForEntry(
+          result.id,
+          filesToUpload,
+        );
+        if (uploaded.length > 0) {
+          photoSuffix = ` + ${uploaded.length} 📷`;
+        }
+        if (failed > 0) {
+          toast.error(
+            `${failed} ${failed === 1 ? "photo" : "photos"} failed to upload`,
+          );
+        }
+        for (const p of pendingPhotos.value) {
+          URL.revokeObjectURL(p.previewUrl);
+        }
+        pendingPhotos.value = [];
+      }
+
+      toast.success(
+        `⚡ ${count.value} ${activeEmoji.value} ${name} captured${photoSuffix}!`,
+      );
       notes.value = "";
       showNotesInput.value = false;
       await Promise.all([fetchEntries(), fetchSuggestions()]);
@@ -994,18 +1028,25 @@ function handleVoiceError(message: string) {
         :quick-counts="quickCounts"
       />
 
-      <!-- Optional notes pill + expandable input -->
-      <div class="flex flex-col items-center gap-2">
-        <button
-          v-if="!showNotesInput"
-          type="button"
-          class="text-xs font-medium text-text-light-muted dark:text-text-dark-muted hover:text-text-light-primary dark:hover:text-text-dark-primary transition-colors"
-          @click="showNotesInput = true"
-        >
-          📝 Add a note (optional)
-        </button>
+      <!-- Optional note + photo strip -->
+      <div class="flex flex-col items-center gap-2.5">
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button
+            v-if="!showNotesInput"
+            type="button"
+            class="text-xs font-medium text-text-light-muted dark:text-text-dark-muted hover:text-text-light-primary dark:hover:text-text-dark-primary transition-colors"
+            @click="showNotesInput = true"
+          >
+            📝 Add note
+          </button>
+          <PhotoPickerStrip
+            v-model="pendingPhotos"
+            compact
+            :disabled="isSaving || isUploadingPhotos"
+          />
+        </div>
         <input
-          v-else
+          v-if="showNotesInput"
           v-model="notes"
           type="text"
           placeholder="Optional note (e.g. 16kg bell, felt strong)…"
@@ -1016,16 +1057,17 @@ function handleVoiceError(message: string) {
       <!-- Primary Solar-Gold Capture Button -->
       <button
         type="button"
-        :disabled="!activityName.trim() || count < 1 || isSaving"
+        :disabled="!activityName.trim() || count < 1 || isSaving || isUploadingPhotos"
         class="w-full py-3.5 rounded-2xl font-bold text-base transition-all shadow-md flex items-center justify-center gap-2"
         :class="
-          activityName.trim() && count >= 1 && !isSaving
+          activityName.trim() && count >= 1 && !isSaving && !isUploadingPhotos
             ? 'bg-gold-light dark:bg-gold-dark text-text-light-primary dark:text-cosmic-void hover:opacity-95 active:scale-[0.99]'
             : 'bg-pearl-mist dark:bg-cosmic-void/50 text-text-light-muted dark:text-text-dark-muted cursor-not-allowed shadow-none'
         "
         @click="handleSave"
       >
-        <span v-if="isSaving">Saving…</span>
+        <span v-if="isUploadingPhotos">Uploading photo…</span>
+        <span v-else-if="isSaving">Saving…</span>
         <template v-else-if="activityName.trim()">
           <span>⚡</span>
           <span>Add {{ count }} {{ activityName }}</span>
@@ -1102,7 +1144,7 @@ function handleVoiceError(message: string) {
           <div
             v-for="entry in group.entries"
             :key="entry.id"
-            class="flex items-center gap-3 rounded-xl p-3 border transition-all cursor-pointer"
+            class="rounded-xl p-3 border transition-all cursor-pointer space-y-2.5"
             :class="
               group.tier === 'archive'
                 ? 'bg-white/60 dark:bg-cosmic-indigo/55 border-text-light-muted/10 dark:border-text-dark-muted/15 opacity-85 hover:opacity-100 hover:border-gold-light/40'
@@ -1110,40 +1152,50 @@ function handleVoiceError(message: string) {
             "
             @click="handleEntryClick(entry, $event)"
           >
-            <!-- Generous Emoji Tile -->
-            <div
-              class="w-12 h-12 rounded-2xl bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 flex items-center justify-center shrink-0"
-            >
-              <span class="text-3xl leading-none">{{ getEntryEmoji(entry) }}</span>
+            <div class="flex items-center gap-3">
+              <!-- Generous Emoji Tile -->
+              <div
+                class="w-12 h-12 rounded-2xl bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 flex items-center justify-center shrink-0"
+              >
+                <span class="text-3xl leading-none">{{ getEntryEmoji(entry) }}</span>
+              </div>
+
+              <!-- Activity name & clear date/time -->
+              <div class="flex-1 min-w-0">
+                <div class="font-semibold text-sm text-text-light-primary dark:text-text-dark-primary truncate">
+                  {{ entry.name }}
+                </div>
+                <div class="text-xs text-text-light-muted dark:text-text-dark-muted">
+                  {{ formatDate(entry.timestamp) }}
+                  <template v-if="entry.notes"> · {{ entry.notes }}</template>
+                </div>
+              </div>
+
+              <!-- Crisp count readout -->
+              <span
+                class="font-mono text-base font-bold text-gold-light dark:text-gold-dark shrink-0 pr-1"
+              >
+                ×{{ getEntryCount(entry) }}
+              </span>
+
+              <!-- One-tap repeat into counter -->
+              <button
+                type="button"
+                class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light dark:hover:border-gold-dark hover:text-gold-light dark:hover:text-gold-dark transition-colors shrink-0"
+                title="Load into counter"
+                @click.stop="repeatEntry(entry)"
+              >
+                ↺ Again
+              </button>
             </div>
 
-            <!-- Activity name & clear date/time -->
-            <div class="flex-1 min-w-0">
-              <div class="font-semibold text-sm text-text-light-primary dark:text-text-dark-primary truncate">
-                {{ entry.name }}
-              </div>
-              <div class="text-xs text-text-light-muted dark:text-text-dark-muted">
-                {{ formatDate(entry.timestamp) }}
-                <template v-if="entry.notes"> · {{ entry.notes }}</template>
-              </div>
-            </div>
-
-            <!-- Crisp count readout -->
-            <span
-              class="font-mono text-base font-bold text-gold-light dark:text-gold-dark shrink-0 pr-1"
-            >
-              ×{{ getEntryCount(entry) }}
-            </span>
-
-            <!-- One-tap repeat into counter -->
-            <button
-              type="button"
-              class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light dark:hover:border-gold-dark hover:text-gold-light dark:hover:text-gold-dark transition-colors shrink-0"
-              title="Load into counter"
-              @click.stop="repeatEntry(entry)"
-            >
-              ↺ Again
-            </button>
+            <!-- Photo thumbnails (if any) -->
+            <AttachmentGallery
+              v-if="attachmentsByEntry[entry.id]?.length"
+              :attachments="attachmentsByEntry[entry.id]"
+              strip
+              class="pl-[60px]"
+            />
           </div>
         </div>
       </div>

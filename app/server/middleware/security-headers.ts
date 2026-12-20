@@ -9,7 +9,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https:",
   "media-src 'self' blob:",
@@ -26,7 +26,7 @@ const DOCS_CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
   "connect-src 'self' https://cdn.jsdelivr.net",
   "frame-ancestors 'none'",
@@ -46,7 +46,7 @@ export default defineEventHandler((event) => {
     "X-XSS-Protection": "0",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy":
-      "camera=(), microphone=(self), geolocation=(), payment=()",
+      "camera=(self), microphone=(self), geolocation=(), payment=()",
     "Content-Security-Policy": isDocs ? DOCS_CSP : CSP,
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   });

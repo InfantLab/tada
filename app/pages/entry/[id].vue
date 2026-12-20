@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Entry } from "~/server/db/schema";
+import type { Attachment, Entry } from "~/server/db/schema";
 import type { EntryInput, EntryType } from "~/utils/entrySchemas";
 
 const { error: showError, success: showSuccess } = useToast();
@@ -8,6 +8,12 @@ const { error: showError, success: showSuccess } = useToast();
 const { createEntry } = useEntryEngine();
 // Keep useEntrySave for update/delete until migration
 const { updateEntry, isLoading: isSaving } = useEntrySave();
+const {
+  fetchAttachmentsForEntry,
+  uploadPhotosForEntry,
+  deleteAttachment,
+  isUploading: isUploadingPhotos,
+} = useAttachments();
 
 // Undo composable for deletion recovery
 const { addToUndo } = useUndo({
@@ -32,6 +38,8 @@ const isDeleting = ref(false);
 const error = ref<string | null>(null);
 const showAdvanced = ref(false);
 const showEmojiPicker = ref(false);
+const entryAttachments = ref<Attachment[]>([]);
+const photoUploadInput = ref<HTMLInputElement | null>(null);
 
 // Editable fields
 const name = ref("");
@@ -99,11 +107,47 @@ async function loadEntry() {
         dreamLucid.value = Boolean(data.data["lucid"]);
       }
     }
+    // Load entry attachments in parallel
+    entryAttachments.value = await fetchAttachmentsForEntry(entryId);
   } catch (err: unknown) {
     console.error("Failed to load entry:", err);
     error.value = err instanceof Error ? err.message : "Failed to load entry";
   } finally {
     isLoading.value = false;
+  }
+}
+
+function triggerPhotoAdd() {
+  photoUploadInput.value?.click();
+}
+
+async function handlePhotoFilesSelected(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const files = input.files ? Array.from(input.files) : [];
+  input.value = "";
+  if (files.length === 0) return;
+
+  const { uploaded, failed } = await uploadPhotosForEntry(entryId, files);
+  if (uploaded.length > 0) {
+    entryAttachments.value = [...entryAttachments.value, ...uploaded];
+    showSuccess(
+      `Added ${uploaded.length} ${uploaded.length === 1 ? "photo" : "photos"}`,
+    );
+  }
+  if (failed > 0) {
+    showError(`${failed} ${failed === 1 ? "photo" : "photos"} failed to upload`);
+  }
+}
+
+async function handleRemoveAttachment(attachmentId: string) {
+  const ok = await deleteAttachment(attachmentId);
+  if (ok) {
+    entryAttachments.value = entryAttachments.value.filter(
+      (a) => a.id !== attachmentId,
+    );
+    showSuccess("Photo removed");
+  } else {
+    showError("Couldn't remove photo");
   }
 }
 
@@ -390,6 +434,30 @@ function getMoodEmoji(mood: number): string {
             class="journal-textarea w-full px-5 py-4 rounded-xl border border-stone-200 dark:border-stone-600 bg-white/80 dark:bg-stone-900/80 text-stone-800 dark:text-stone-100 placeholder-stone-400/60 dark:placeholder-stone-500/60 focus:outline-none focus:ring-2 focus:ring-stone-400/50 focus:border-stone-300 dark:focus:border-stone-500 focus:bg-white dark:focus:bg-stone-900 transition-all duration-200"
             placeholder="Add notes or details..."
             @input="autoGrow"
+          />
+        </div>
+
+        <!-- Photos -->
+        <div>
+          <label
+            class="block text-sm font-medium text-stone-600 dark:text-stone-400 mb-2"
+          >
+            📷 Photos
+          </label>
+          <input
+            ref="photoUploadInput"
+            type="file"
+            accept="image/*"
+            multiple
+            class="hidden"
+            @change="handlePhotoFilesSelected"
+          >
+          <AttachmentGallery
+            :attachments="entryAttachments"
+            editable
+            :uploading="isUploadingPhotos"
+            @add="triggerPhotoAdd"
+            @remove="handleRemoveAttachment"
           />
         </div>
 

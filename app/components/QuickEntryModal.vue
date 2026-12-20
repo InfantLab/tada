@@ -15,6 +15,7 @@ import type { EntryMode } from "./EntryTypeToggle.vue";
 import type { DurationContext } from "./DurationPicker.vue";
 import type { EntryInput } from "~/utils/entrySchemas";
 import type { CreateEntryOptions } from "~/composables/useEntryEngine";
+import type { PendingPhoto } from "~/components/PhotoPickerStrip.vue";
 const props = withDefaults(
   defineProps<{
     /** Whether the modal is open */
@@ -54,6 +55,7 @@ const emit = defineEmits<{
 
 // Entry engine for saving
 const { createEntry, checkConflicts, isLoading } = useEntryEngine();
+const { uploadPhotosForEntry, isUploading: isUploadingPhotos } = useAttachments();
 const toast = useToast();
 
 // Focus management
@@ -71,6 +73,7 @@ const timestamp = ref(new Date().toISOString());
 const durationSeconds = ref<number | null>(null);
 const count = ref<number | null>(null);
 const notes = ref("");
+const pendingPhotos = ref<PendingPhoto[]>([]);
 const emoji = ref<string | null>(null);
 const showEmojiPicker = ref(false);
 
@@ -282,6 +285,22 @@ async function handleSave(resolution?: "allow-both" | "replace") {
     const result = await createEntry(entryInput, saveOptions);
 
     if (result) {
+      if (pendingPhotos.value.length > 0) {
+        const { failed } = await uploadPhotosForEntry(
+          result.id,
+          pendingPhotos.value.map((p) => p.file),
+        );
+        if (failed > 0) {
+          toast.error(
+            `${failed} ${failed === 1 ? "photo" : "photos"} failed to upload`,
+          );
+        }
+        for (const p of pendingPhotos.value) {
+          URL.revokeObjectURL(p.previewUrl);
+        }
+        pendingPhotos.value = [];
+      }
+
       // If resuming from draft, delete the draft
       if (resumingDraftId.value) {
         try {
@@ -547,9 +566,13 @@ const modeLabels: Record<EntryMode, string> = {
               <!-- When -->
               <DateTimePicker v-model="timestamp" label="When?" />
 
-              <!-- Attachment Placeholder -->
+              <!-- Photos -->
               <div class="flex justify-start">
-                <AttachmentPlaceholder />
+                <PhotoPickerStrip
+                  v-model="pendingPhotos"
+                  compact
+                  :disabled="isLoading || isUploadingPhotos"
+                />
               </div>
             </div>
 

@@ -1,24 +1,41 @@
 <script setup lang="ts">
 /**
- * AttachmentGallery - Display media attachments for an entry
+ * AttachmentGallery — Display media attachments for an entry.
  *
- * Shows a responsive grid of thumbnails with lightbox for full view.
- * Supports images, videos, and audio with appropriate previews.
- * Currently a UI mockup - actual media loading comes in v0.4.0+
+ * Supports three display modes:
+ *   - default grid (Entry detail/edit page)
+ *   - `compact` (tighter 4-column grid)
+ *   - `strip` (horizontal thumbnail strip for Timeline, Moments, Tally, Ta-Da! cards)
+ *
+ * Clicking any photo opens a full-screen lightbox with keyboard navigation.
  */
 
 import type { Attachment } from "~/server/db/schema";
 
-const props = defineProps<{
-  /** Entry ID to fetch attachments for */
-  entryId?: string;
-  /** Pre-loaded attachments (alternative to fetching) */
-  attachments?: Attachment[];
-  /** Show in compact mode (smaller thumbnails) */
-  compact?: boolean;
-  /** Allow adding new attachments (edit mode) */
-  editable?: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    /** Entry ID to optionally auto-fetch attachments for */
+    entryId?: string;
+    /** Pre-loaded attachments (preferred when parent batch-loads) */
+    attachments?: Attachment[];
+    /** Show in compact grid mode */
+    compact?: boolean;
+    /** Show as a compact horizontal photo strip for feed/list cards */
+    strip?: boolean;
+    /** Allow adding/removing attachments (edit mode) */
+    editable?: boolean;
+    /** Show uploading spinner on Add tile */
+    uploading?: boolean;
+  }>(),
+  {
+    entryId: undefined,
+    attachments: undefined,
+    compact: false,
+    strip: false,
+    editable: false,
+    uploading: false,
+  },
+);
 
 const emit = defineEmits<{
   /** Emitted when user wants to add attachment */
@@ -27,61 +44,31 @@ const emit = defineEmits<{
   remove: [attachmentId: string];
 }>();
 
+const { getAttachmentUrl, fetchAttachmentsForEntry } = useAttachments();
+
+const fetchedAttachments = ref<Attachment[]>([]);
+
+watch(
+  () => props.entryId,
+  async (id) => {
+    if (id && props.attachments === undefined) {
+      fetchedAttachments.value = await fetchAttachmentsForEntry(id);
+    }
+  },
+  { immediate: true },
+);
+
+const displayAttachments = computed<Attachment[]>(() => {
+  if (props.attachments !== undefined) {
+    return props.attachments;
+  }
+  return fetchedAttachments.value;
+});
+
 // Lightbox state
 const lightboxOpen = ref(false);
 const lightboxIndex = ref(0);
 
-// Mock data for UI development (will be replaced with real API calls)
-// Prefixed with _ to indicate intentionally unused for now
-const _mockAttachments: Attachment[] = [
-  {
-    id: "mock-1",
-    userId: "user-1",
-    entryId: props.entryId || "entry-1",
-    filename: "meditation-spot.jpg",
-    mimeType: "image/jpeg",
-    sizeBytes: 1024000,
-    storageKey: "/mock/meditation-spot.jpg",
-    thumbnailKey: "/mock/meditation-spot-thumb.jpg",
-    width: 1920,
-    height: 1080,
-    durationSeconds: null,
-    status: "ready",
-    errorMessage: null,
-    createdAt: new Date().toISOString(),
-    processedAt: new Date().toISOString(),
-    deletedAt: null,
-  },
-  {
-    id: "mock-2",
-    userId: "user-1",
-    entryId: props.entryId || "entry-1",
-    filename: "morning-sky.jpg",
-    mimeType: "image/jpeg",
-    sizeBytes: 2048000,
-    storageKey: "/mock/morning-sky.jpg",
-    thumbnailKey: "/mock/morning-sky-thumb.jpg",
-    width: 1600,
-    height: 1200,
-    durationSeconds: null,
-    status: "ready",
-    errorMessage: null,
-    createdAt: new Date().toISOString(),
-    processedAt: new Date().toISOString(),
-    deletedAt: null,
-  },
-];
-
-// Use provided attachments or mock data for development
-const displayAttachments = computed(() => {
-  if (props.attachments && props.attachments.length > 0) {
-    return props.attachments;
-  }
-  // Return empty for now - mock data only shown in dev/demo mode
-  return [];
-});
-
-// Helpers
 function isImage(attachment: Attachment): boolean {
   return attachment.mimeType.startsWith("image/");
 }
@@ -94,20 +81,12 @@ function isAudio(attachment: Attachment): boolean {
   return attachment.mimeType.startsWith("audio/");
 }
 
-function _getMediaIcon(attachment: Attachment): string {
-  if (isImage(attachment)) return "📷";
-  if (isVideo(attachment)) return "🎬";
-  if (isAudio(attachment)) return "🎵";
-  return "📎";
-}
-
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-// Current attachment in lightbox
 const currentAttachment = computed(() => {
   return displayAttachments.value[lightboxIndex.value] || null;
 });
@@ -133,7 +112,6 @@ function prevImage() {
   }
 }
 
-// Keyboard navigation for lightbox
 function handleKeydown(e: KeyboardEvent) {
   if (!lightboxOpen.value) return;
   if (e.key === "Escape") closeLightbox();
@@ -151,83 +129,93 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="attachment-gallery">
-    <!-- Empty state -->
+  <div
+    v-if="displayAttachments.length > 0 || editable"
+    class="attachment-gallery"
+    @click.stop
+  >
+    <!-- Strip layout (for feed/list cards) -->
     <div
-      v-if="displayAttachments.length === 0 && !editable"
-      class="text-center py-4 text-stone-400 dark:text-stone-500 text-sm"
+      v-if="strip"
+      class="flex flex-wrap gap-1.5"
     >
-      No attachments
-    </div>
-
-    <!-- Gallery grid -->
-    <div
-      v-else
-      class="grid gap-2"
-      :class="compact ? 'grid-cols-4' : 'grid-cols-3 sm:grid-cols-4'"
-    >
-      <!-- Attachment thumbnails -->
       <button
         v-for="(attachment, index) in displayAttachments"
         :key="attachment.id"
-        class="relative aspect-square rounded-lg overflow-hidden bg-stone-100 dark:bg-stone-800 group focus:outline-none focus:ring-2 focus:ring-tada-500"
-        @click="openLightbox(index)"
+        type="button"
+        class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-stone-100 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700/80 group focus:outline-none focus:ring-2 focus:ring-tada-500 shrink-0 shadow-xs"
+        @click.stop="openLightbox(index)"
       >
-        <!-- Image thumbnail -->
-        <div
+        <img
           v-if="isImage(attachment)"
-          class="w-full h-full bg-gradient-to-br from-stone-200 to-stone-300 dark:from-stone-700 dark:to-stone-800 flex items-center justify-center"
+          :src="getAttachmentUrl(attachment.id, { thumb: true })"
+          :alt="attachment.filename"
+          loading="lazy"
+          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
         >
-          <!-- Placeholder for actual image -->
-          <span class="text-3xl opacity-50">📷</span>
-        </div>
-
-        <!-- Video thumbnail -->
         <div
-          v-else-if="isVideo(attachment)"
-          class="w-full h-full bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-900/30 dark:to-purple-900/30 flex items-center justify-center"
+          v-else
+          class="w-full h-full flex items-center justify-center text-2xl"
         >
-          <span class="text-3xl">▶️</span>
+          {{ isVideo(attachment) ? "▶️" : isAudio(attachment) ? "🎵" : "📎" }}
         </div>
+      </button>
+    </div>
 
-        <!-- Audio thumbnail -->
-        <div
-          v-else-if="isAudio(attachment)"
-          class="w-full h-full bg-gradient-to-br from-green-100 to-teal-100 dark:from-green-900/30 dark:to-teal-900/30 flex items-center justify-center"
+    <!-- Grid layout (Entry detail / edit page) -->
+    <div
+      v-else
+      class="grid gap-2.5"
+      :class="compact ? 'grid-cols-4' : 'grid-cols-3 sm:grid-cols-4'"
+    >
+      <div
+        v-for="(attachment, index) in displayAttachments"
+        :key="attachment.id"
+        class="relative aspect-square rounded-xl overflow-hidden bg-stone-100 dark:bg-stone-800 border border-stone-200/80 dark:border-stone-700/80 group"
+      >
+        <button
+          type="button"
+          class="w-full h-full block focus:outline-none focus:ring-2 focus:ring-tada-500"
+          @click="openLightbox(index)"
         >
-          <span class="text-3xl">🎵</span>
-        </div>
-
-        <!-- Hover overlay -->
-        <div
-          class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center"
-        >
-          <svg
-            class="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+          <img
+            v-if="isImage(attachment)"
+            :src="getAttachmentUrl(attachment.id, { thumb: true })"
+            :alt="attachment.filename"
+            loading="lazy"
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"
-            />
-          </svg>
-        </div>
+          <div
+            v-else-if="isVideo(attachment)"
+            class="w-full h-full bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-900/30 dark:to-purple-900/30 flex items-center justify-center"
+          >
+            <span class="text-3xl">▶️</span>
+          </div>
+          <div
+            v-else-if="isAudio(attachment)"
+            class="w-full h-full bg-gradient-to-br from-green-100 to-teal-100 dark:from-green-900/30 dark:to-teal-900/30 flex items-center justify-center"
+          >
+            <span class="text-3xl">🎵</span>
+          </div>
+
+          <!-- Hover overlay -->
+          <div
+            class="absolute inset-0 bg-black/0 group-hover:bg-black/15 transition-colors"
+          />
+        </button>
 
         <!-- Remove button (edit mode) -->
         <button
           v-if="editable"
-          class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500 text-white [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-bold"
-          title="Remove"
+          type="button"
+          class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-stone-900/80 hover:bg-red-600 text-white [@media(hover:hover)]:opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-xs font-bold shadow"
+          title="Remove photo"
           @click.stop="emit('remove', attachment.id)"
         >
           ✕
         </button>
 
-        <!-- Processing indicator -->
+        <!-- Processing / error overlays -->
         <div
           v-if="attachment.status === 'processing'"
           class="absolute inset-0 bg-black/50 flex items-center justify-center"
@@ -236,49 +224,45 @@ onUnmounted(() => {
             class="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"
           />
         </div>
-
-        <!-- Error indicator -->
         <div
           v-if="attachment.status === 'failed'"
           class="absolute inset-0 bg-red-500/20 flex items-center justify-center"
         >
           <span class="text-2xl">⚠️</span>
         </div>
-      </button>
+      </div>
 
-      <!-- Add button (edit mode) -->
+      <!-- Add photo tile (edit mode) -->
       <button
         v-if="editable"
-        class="aspect-square rounded-lg border-2 border-dashed border-stone-300 dark:border-stone-600 flex flex-col items-center justify-center gap-1 text-stone-400 dark:text-stone-500 hover:border-tada-400 hover:text-tada-500 transition-colors"
+        type="button"
+        :disabled="uploading"
+        class="aspect-square rounded-xl border-2 border-dashed border-stone-300 dark:border-stone-600 flex flex-col items-center justify-center gap-1 text-stone-500 dark:text-stone-400 hover:border-tada-400 hover:text-tada-600 dark:hover:text-tada-300 hover:bg-tada-50/40 dark:hover:bg-tada-900/15 transition-colors disabled:opacity-50"
         @click="emit('add')"
       >
-        <svg
-          class="w-6 h-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 4v16m8-8H4"
-          />
-        </svg>
-        <span class="text-xs">Add</span>
+        <span
+          v-if="uploading"
+          class="w-5 h-5 border-2 border-tada-500 border-t-transparent rounded-full animate-spin"
+        />
+        <span v-else class="text-2xl leading-none">📷</span>
+        <span class="text-xs font-medium">
+          {{ uploading ? "Saving…" : "Add photo" }}
+        </span>
       </button>
     </div>
 
-    <!-- Lightbox modal -->
+    <!-- Full-screen Lightbox -->
     <Teleport to="body">
       <div
         v-if="lightboxOpen && displayAttachments.length > 0"
-        class="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
+        class="fixed inset-0 z-50 bg-black/92 backdrop-blur-xs flex items-center justify-center p-4"
         @click.self="closeLightbox"
       >
-        <!-- Close button -->
+        <!-- Close -->
         <button
-          class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+          type="button"
+          class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors z-10"
+          aria-label="Close lightbox"
           @click="closeLightbox"
         >
           <svg
@@ -296,10 +280,12 @@ onUnmounted(() => {
           </svg>
         </button>
 
-        <!-- Previous button -->
+        <!-- Prev -->
         <button
           v-if="lightboxIndex > 0"
-          class="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+          type="button"
+          class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors z-10"
+          aria-label="Previous photo"
           @click="prevImage"
         >
           <svg
@@ -317,10 +303,12 @@ onUnmounted(() => {
           </svg>
         </button>
 
-        <!-- Next button -->
+        <!-- Next -->
         <button
           v-if="lightboxIndex < displayAttachments.length - 1"
-          class="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+          type="button"
+          class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors z-10"
+          aria-label="Next photo"
           @click="nextImage"
         >
           <svg
@@ -338,78 +326,36 @@ onUnmounted(() => {
           </svg>
         </button>
 
-        <!-- Image display -->
-        <div class="max-w-4xl max-h-[80vh] p-4">
-          <div
-            v-if="currentAttachment"
-            class="bg-stone-800 rounded-lg overflow-hidden"
+        <!-- Photo content -->
+        <div
+          v-if="currentAttachment"
+          class="max-w-5xl max-h-[88vh] flex flex-col items-center"
+        >
+          <img
+            v-if="isImage(currentAttachment)"
+            :src="getAttachmentUrl(currentAttachment.id)"
+            :alt="currentAttachment.filename"
+            class="max-w-full max-h-[78vh] rounded-xl object-contain shadow-2xl"
           >
-            <!-- Image placeholder -->
-            <div
-              v-if="isImage(currentAttachment)"
-              class="w-full aspect-video bg-gradient-to-br from-stone-700 to-stone-800 flex items-center justify-center"
-            >
-              <div class="text-center text-white/60">
-                <span class="text-6xl block mb-4">📷</span>
-                <p class="text-sm">{{ currentAttachment.filename }}</p>
-                <p class="text-xs mt-1 text-white/40">
-                  {{ currentAttachment.width }} ×
-                  {{ currentAttachment.height }}
-                </p>
-              </div>
-            </div>
-
-            <!-- Video placeholder -->
-            <div
-              v-else-if="isVideo(currentAttachment)"
-              class="w-full aspect-video bg-gradient-to-br from-indigo-900/50 to-purple-900/50 flex items-center justify-center"
-            >
-              <div class="text-center text-white/60">
-                <span class="text-6xl block mb-4">🎬</span>
-                <p class="text-sm">{{ currentAttachment.filename }}</p>
-                <p
-                  v-if="currentAttachment.durationSeconds"
-                  class="text-xs mt-1 text-white/40"
-                >
-                  {{ Math.floor(currentAttachment.durationSeconds / 60) }}:{{
-                    String(currentAttachment.durationSeconds % 60).padStart(
-                      2,
-                      "0",
-                    )
-                  }}
-                </p>
-              </div>
-            </div>
-
-            <!-- Audio placeholder -->
-            <div
-              v-else-if="isAudio(currentAttachment)"
-              class="w-full py-12 bg-gradient-to-br from-green-900/50 to-teal-900/50 flex items-center justify-center"
-            >
-              <div class="text-center text-white/60">
-                <span class="text-6xl block mb-4">🎵</span>
-                <p class="text-sm">{{ currentAttachment.filename }}</p>
-                <p
-                  v-if="currentAttachment.durationSeconds"
-                  class="text-xs mt-1 text-white/40"
-                >
-                  {{ Math.floor(currentAttachment.durationSeconds / 60) }}:{{
-                    String(currentAttachment.durationSeconds % 60).padStart(
-                      2,
-                      "0",
-                    )
-                  }}
-                </p>
-              </div>
-            </div>
+          <div
+            v-else
+            class="px-10 py-12 rounded-xl bg-stone-800 text-center text-white/70"
+          >
+            <span class="text-5xl block mb-3">
+              {{ isVideo(currentAttachment) ? "🎬" : "🎵" }}
+            </span>
+            <p class="text-sm">{{ currentAttachment.filename }}</p>
           </div>
 
-          <!-- File info -->
-          <div class="mt-4 text-center text-white/60 text-sm">
-            <p>{{ formatFileSize(currentAttachment?.sizeBytes || 0) }}</p>
-            <p class="text-xs mt-1 text-white/40">
-              {{ lightboxIndex + 1 }} of {{ displayAttachments.length }}
-            </p>
+          <div class="mt-3 text-center text-white/70 text-xs flex items-center gap-3">
+            <span>{{ currentAttachment.filename }}</span>
+            <span v-if="currentAttachment.width && currentAttachment.height">
+              {{ currentAttachment.width }} × {{ currentAttachment.height }}
+            </span>
+            <span>{{ formatFileSize(currentAttachment.sizeBytes) }}</span>
+            <span v-if="displayAttachments.length > 1" class="text-white/50">
+              {{ lightboxIndex + 1 }} / {{ displayAttachments.length }}
+            </span>
           </div>
         </div>
       </div>

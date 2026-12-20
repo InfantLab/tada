@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Ta-Da! history page - view all accomplishments
-import type { Entry } from "~/server/db/schema";
+import type { Attachment, Entry } from "~/server/db/schema";
 import { getEntryDisplayProps } from "~/utils/categoryDefaults";
 import {
   formatEntryTimestamp,
@@ -8,6 +8,7 @@ import {
 } from "~/utils/timePassage";
 
 const { error: showError } = useToast();
+const { fetchAttachmentsByEntryIds } = useAttachments();
 
 definePageMeta({
   layout: "default",
@@ -17,6 +18,7 @@ const router = useRouter();
 
 // Fetch Ta-Da! entries from API
 const entries = ref<Entry[]>([]);
+const attachmentsByEntry = ref<Record<string, Attachment[]>>({});
 const isLoading = ref(true);
 const error = ref<string | null>(null);
 
@@ -46,6 +48,9 @@ onMounted(async () => {
       hasMore: boolean;
     }>("/api/entries");
     entries.value = data.entries.filter((e) => e.type === "tada");
+    attachmentsByEntry.value = await fetchAttachmentsByEntryIds(
+      entries.value.map((e) => e.id),
+    );
   } catch (err: unknown) {
     console.error("Failed to fetch Ta-Da! entries:", err);
     error.value = err instanceof Error ? err.message : "Failed to load entries";
@@ -330,6 +335,13 @@ async function updateEmoji(emoji: string) {
               >
                 {{ entry.notes }}
               </p>
+
+              <AttachmentGallery
+                v-if="attachmentsByEntry[entry.id]?.length"
+                :attachments="attachmentsByEntry[entry.id]"
+                strip
+                class="mt-2.5"
+              />
 
               <!-- Subcategory badge -->
               <div v-if="entry.subcategory" class="mt-2">
