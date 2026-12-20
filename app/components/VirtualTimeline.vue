@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // VirtualTimeline - Virtualized infinite-scrolling entry list
 import type { Entry } from "~/server/db/schema";
+import type { StripEntryData } from "~/components/timeline/TimelineStrip.vue";
 import { getEntryDisplayProps } from "~/utils/categoryDefaults";
 
 // Compute day range (midnight to midnight) for a given entry timestamp
@@ -17,6 +18,27 @@ const { getCustomEmoji, loadPreferences } = usePreferences();
 
 // Timeline refresh trigger - reload when entries are created/updated
 const { refreshKey } = useTimelineRefresh();
+const { isOffline } = useOfflineStatus();
+
+// Entry highlighted by tapping an emoji on a day's TimelineStrip
+const highlightedEntryId = ref<string | null>(null);
+let highlightTimer: ReturnType<typeof setTimeout> | null = null;
+
+function handleStripSelectEntry(entry: StripEntryData) {
+  if (highlightTimer) clearTimeout(highlightTimer);
+  if (highlightedEntryId.value === entry.id) {
+    highlightedEntryId.value = null;
+    return;
+  }
+  highlightedEntryId.value = entry.id;
+  nextTick(() => {
+    const el = document.getElementById(`timeline-entry-${entry.id}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+  highlightTimer = setTimeout(() => {
+    highlightedEntryId.value = null;
+  }, 4000);
+}
 
 // Load preferences on mount (if not already loaded)
 onMounted(() => {
@@ -25,6 +47,7 @@ onMounted(() => {
 
 interface Props {
   category?: string;
+  subcategory?: string;
   timeRange?: string;
   search?: string;
   fromDate?: string; // Custom date range override
@@ -33,6 +56,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   category: "",
+  subcategory: "",
   timeRange: "all",
   search: "",
   fromDate: "",
@@ -111,6 +135,7 @@ async function fetchEntries(cursor?: string) {
   if (from) params.set("from", from);
   if (to) params.set("to", to);
   if (props.category) params.set("category", props.category);
+  if (props.subcategory) params.set("subcategory", props.subcategory);
   if (props.search) params.set("search", props.search);
 
   const data = await $fetch<{
@@ -177,6 +202,7 @@ function announceFilterResults() {
 watch(
   () => [
     props.category,
+    props.subcategory,
     props.timeRange,
     props.search,
     props.fromDate,
@@ -352,12 +378,19 @@ defineExpose({ loadInitial, entries });
 
     <!-- Error state -->
     <div v-else-if="error" class="text-center py-12">
-      <div class="text-6xl mb-4">⚠️</div>
-      <h2 class="text-xl font-semibold text-stone-700 dark:text-stone-200 mb-2">
-        Failed to load entries
+      <div class="text-5xl mb-3">{{ isOffline ? "📡" : "⚠️" }}</div>
+      <h2 class="text-lg font-semibold text-text-light-primary dark:text-text-dark-primary mb-2">
+        {{ isOffline ? "You’re offline" : "Couldn’t load entries" }}
       </h2>
-      <p class="text-stone-500 dark:text-stone-400 mb-4">{{ error }}</p>
+      <p class="text-sm text-text-light-muted dark:text-text-dark-muted mb-4 max-w-sm mx-auto">
+        {{
+          isOffline
+            ? "No cached entries for this view yet. New entries you capture will queue and sync automatically."
+            : error
+        }}
+      </p>
       <button
+        type="button"
         class="px-4 py-2 bg-tada-600 hover:opacity-90 text-stone-900 rounded-lg font-medium transition-colors dark:bg-tada-600 dark:text-stone-900"
         @click="loadInitial"
       >
@@ -382,25 +415,43 @@ defineExpose({ loadInitial, entries });
 
     <!-- Entries list -->
     <div v-else class="space-y-6">
+      <!-- Quiet offline notice when showing cached entries -->
+      <div
+        v-if="isOffline"
+        class="px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2"
+      >
+        <span>📡</span>
+        <span>You’re offline — showing cached entries. New captures will sync when you’re back online.</span>
+      </div>
+
       <div v-for="group in groupedEntries" :key="group.date">
         <h3
-          class="text-sm font-medium text-stone-500 dark:text-stone-400 mb-3 sticky top-0 bg-stone-50/90 dark:bg-stone-900/90 backdrop-blur-sm py-1 z-10"
+          class="text-xs font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted mb-1 sticky top-14 sm:top-20 bg-pearl-base/90 dark:bg-cosmic-violet/90 backdrop-blur-sm py-1.5 z-10"
         >
           {{ group.date }}
         </h3>
 
-        <!-- Day timeline strip -->
+        <!-- Interactive day timeline strip (preserved!) -->
         <TimelineStrip
           :entries="group.entries"
           :range-start="getDayRange(group.entries[0]?.timestamp ?? '').start"
           :range-end="getDayRange(group.entries[0]?.timestamp ?? '').end"
+          interactive
+          :active-entry-id="highlightedEntryId"
+          @select-entry="handleStripSelectEntry"
         />
 
         <div class="space-y-2">
           <div
             v-for="entry in group.entries"
+            :id="'timeline-entry-' + entry.id"
             :key="entry.id"
-            class="bg-white dark:bg-stone-800 rounded-lg p-4 shadow-sm border border-stone-200 dark:border-stone-700 hover:border-tada-300 dark:hover:border-tada-600 transition-colors cursor-pointer"
+            class="bg-white/90 dark:bg-cosmic-indigo/85 rounded-xl p-3.5 sm:p-4 shadow-sm border transition-all cursor-pointer"
+            :class="
+              highlightedEntryId === entry.id
+                ? 'border-gold-light dark:border-gold-dark ring-2 ring-gold-light/40 dark:ring-gold-dark/40'
+                : 'border-text-light-muted/15 dark:border-text-dark-muted/20 hover:border-tada-300 dark:hover:border-tada-600'
+            "
             @click="handleEntryClick(entry, $event)"
           >
             <div class="flex items-start gap-3">

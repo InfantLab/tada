@@ -34,7 +34,12 @@ const navigation = computed(() => {
 });
 
 const route = useRoute();
-const { triggerRefresh } = useTimelineRefresh();
+const { triggerRefresh, refreshKey } = useTimelineRefresh();
+const { isOffline, pendingCount, refreshPendingCount } = useOfflineStatus();
+
+watch(refreshKey, () => {
+  void refreshPendingCount();
+});
 
 // Quick add menu state
 const showQuickAddMenu = ref(false);
@@ -141,13 +146,17 @@ onUnmounted(() => {
       class="sticky top-0 z-40 bg-pearl-cream/80 dark:bg-cosmic-void/80 backdrop-blur-sm border-b border-text-light-muted/20 dark:border-text-dark-muted/20"
     >
       <div
-        class="max-w-4xl mx-auto px-4 h-20 flex items-center justify-between"
+        class="max-w-4xl mx-auto px-4 h-14 sm:h-20 flex items-center justify-between"
       >
         <NuxtLink
           to="/"
           class="flex items-center gap-3 hover:opacity-80 transition-opacity"
         >
-          <img src="/icons/tada-logotype.png" alt="TA-DA" class="h-16 w-auto" />
+          <img
+            src="/icons/tada-logotype.png"
+            alt="TA-DA"
+            class="h-10 sm:h-16 w-auto"
+          />
         </NuxtLink>
 
         <!-- Desktop nav -->
@@ -167,8 +176,25 @@ onUnmounted(() => {
           </NuxtLink>
         </nav>
 
-        <!-- Help and Settings buttons -->
-        <div class="flex items-center gap-1">
+        <!-- Offline status pill + Help and Settings buttons -->
+        <div class="flex items-center gap-1.5">
+          <span
+            v-if="isOffline || pendingCount > 0"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
+            role="status"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+            <template v-if="isOffline && pendingCount > 0">
+              Offline · {{ pendingCount }} queued
+            </template>
+            <template v-else-if="isOffline">
+              Offline
+            </template>
+            <template v-else>
+              {{ pendingCount }} syncing
+            </template>
+          </span>
+
           <!-- Help button -->
           <button
             type="button"
@@ -225,7 +251,7 @@ onUnmounted(() => {
     </header>
 
     <!-- Main content -->
-    <main id="main-content" class="max-w-4xl mx-auto px-4 py-6 pb-24 sm:pb-6">
+    <main id="main-content" class="max-w-4xl mx-auto px-4 py-3 sm:py-6 pb-24 sm:pb-6">
       <slot />
     </main>
 

@@ -30,6 +30,7 @@ export default defineEventHandler(async (event) => {
     const fromDate = query["from"] as string | undefined;
     const toDate = query["to"] as string | undefined;
     const category = query["category"] as string | undefined;
+    const subcategory = query["subcategory"] as string | undefined;
     const type = query["type"] as string | undefined;
     const search = query["search"] as string | undefined;
 
@@ -40,6 +41,7 @@ export default defineEventHandler(async (event) => {
       fromDate,
       toDate,
       category,
+      subcategory,
       type,
       search,
     });
@@ -58,6 +60,11 @@ export default defineEventHandler(async (event) => {
     // Filter by category if provided
     if (category) {
       conditions.push(eq(entries.category, category));
+    }
+
+    // Filter by subcategory if provided
+    if (subcategory) {
+      conditions.push(eq(entries.subcategory, subcategory));
     }
 
     // Date range filter (from/to as ISO strings or YYYY-MM-DD)
