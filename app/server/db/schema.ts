@@ -440,7 +440,14 @@ export const userPreferences = sqliteTable("user_preferences", {
   // User-defined tally activity presets
   // Default: ['Press-ups', 'Squats', 'Pull-ups', 'Kettlebells']
   tallyPresets: text("tally_presets", { mode: "json" })
-    .$type<Array<{ name: string; category?: string; emoji?: string }>>()
+    .$type<
+      Array<{
+        name: string;
+        category?: string;
+        subcategory?: string;
+        emoji?: string;
+      }>
+    >()
     .default([]),
 
   // User-defined custom categories (beyond the 10 defaults)

@@ -24,7 +24,12 @@ interface PreferencesUpdate {
   hiddenEntryTypes?: string[];
   customEmojis?: Record<string, string>;
   customEntryTypes?: Array<{ name: string; emoji: string }>;
-  tallyPresets?: Array<{ name: string; category?: string; emoji?: string }>;
+  tallyPresets?: Array<{
+    name: string;
+    category?: string;
+    subcategory?: string;
+    emoji?: string;
+  }>;
   customCategories?: CustomCategory[];
 }
 

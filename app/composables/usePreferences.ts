@@ -4,6 +4,11 @@
  */
 
 import type { UserPreferences } from "~/server/db/schema";
+import {
+  CATEGORY_DEFAULTS,
+  getSubcategoriesForCategory,
+  type SubcategoryDefinition,
+} from "~/utils/categoryDefaults";
 
 export interface CustomCategory {
   slug: string;
@@ -18,7 +23,12 @@ export interface PreferencesState {
   hiddenEntryTypes: string[];
   customEmojis: Record<string, string>;
   customEntryTypes: Array<{ name: string; emoji: string }>;
-  tallyPresets: Array<{ name: string; category?: string; emoji?: string }>;
+  tallyPresets: Array<{
+    name: string;
+    category?: string;
+    subcategory?: string;
+    emoji?: string;
+  }>;
   customCategories: CustomCategory[];
 }
 
@@ -234,6 +244,79 @@ export const usePreferences = () => {
     }
   };
 
+  /**
+   * Built-in subcategories merged with any user-added subcategories persisted
+   * inside preferences.customCategories for that category slug.
+   */
+  const getMergedSubcategories = (categorySlug: string): SubcategoryDefinition[] => {
+    const builtIn = getSubcategoriesForCategory(categorySlug);
+    const customEntry = preferences.value.customCategories.find(
+      (c) => c.slug === categorySlug,
+    );
+    const extras = customEntry?.subcategories ?? [];
+    if (extras.length === 0) return builtIn;
+
+    const seen = new Set(builtIn.map((s) => s.slug));
+    const merged = [...builtIn];
+    for (const sub of extras) {
+      if (!seen.has(sub.slug)) {
+        seen.add(sub.slug);
+        merged.push(sub);
+      }
+    }
+    return merged;
+  };
+
+  /**
+   * Add a new subcategory (type) to a built-in or custom category, persisted
+   * in user_preferences.custom_categories (zero schema change).
+   */
+  const addCustomSubcategory = async (
+    categorySlug: string,
+    label: string,
+    emoji: string,
+  ): Promise<SubcategoryDefinition | null> => {
+    const trimmed = label.trim();
+    if (!trimmed) return null;
+    const slug = trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "");
+    if (!slug) return null;
+
+    const existing = getMergedSubcategories(categorySlug).find(
+      (s) => s.slug === slug,
+    );
+    if (existing) return existing;
+
+    const newSub: SubcategoryDefinition = {
+      slug,
+      label: trimmed,
+      emoji: emoji || "✨",
+    };
+
+    const customCats = preferences.value.customCategories.map((c) => ({
+      ...c,
+      subcategories: [...(c.subcategories || [])],
+    }));
+    const idx = customCats.findIndex((c) => c.slug === categorySlug);
+    if (idx !== -1) {
+      customCats[idx]!.subcategories.push(newSub);
+    } else {
+      const catDef = CATEGORY_DEFAULTS[categorySlug];
+      customCats.push({
+        slug: categorySlug,
+        label: catDef?.label ?? categorySlug,
+        emoji: catDef?.emoji ?? "✨",
+        subcategories: [newSub],
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    const ok = await savePreferences({ customCategories: customCats });
+    return ok ? newSub : null;
+  };
+
   // Default tally presets when user has none
   const DEFAULT_TALLY_PRESETS: Array<{
     name: string;
@@ -258,7 +341,12 @@ export const usePreferences = () => {
    * Save tally presets
    */
   const saveTallyPresets = async (
-    presets: Array<{ name: string; category?: string; emoji?: string }>,
+    presets: Array<{
+      name: string;
+      category?: string;
+      subcategory?: string;
+      emoji?: string;
+    }>,
   ) => {
     return savePreferences({ tallyPresets: presets });
   };
@@ -269,6 +357,7 @@ export const usePreferences = () => {
   const addTallyPreset = async (preset: {
     name: string;
     category?: string;
+    subcategory?: string;
     emoji?: string;
   }) => {
     // Get current presets (or defaults if empty)
@@ -305,11 +394,13 @@ export const usePreferences = () => {
     removeCustomEntryType,
     getVisibleCategories,
     getVisibleEntryTypes,
-    // Subcategory suggestions
+    // Subcategory suggestions & custom subcategories
     subcategorySuggestions: readonly(subcategorySuggestions),
     loadSubcategorySuggestions,
     getSubcategorySuggestions,
     addSubcategorySuggestion,
+    getMergedSubcategories,
+    addCustomSubcategory,
     // Tally presets
     getTallyPresets,
     saveTallyPresets,
