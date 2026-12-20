@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ta-Da! v0.8 Alternative Mockup — Home &amp; Sessions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#2B0F3A;--bg2:#220B2F;--sf:#3A1A55;--sf2:#472268;--ch:#1E0B2A;
+  --card:#35164E;--card2:#421E61;--line:rgba(203,191,218,.15);--line2:rgba(203,191,218,.28);
+  --ink:#F7F4FA;--ink2:#CBBFDA;--mut:#9A8BB3;
+  --gold:#FFC83D;--gold2:#FF9F1C;--goldbg:rgba(255,200,61,.16);--goldink:#1E0B2A;
+  --teal:#3FB7A5;--tealbg:rgba(63,183,165,.16);
+  --lilac:#B88CF2;--lilacbg:rgba(184,140,242,.18);
+  --sky:#6BB7E8;--skybg:rgba(107,183,232,.16);
+  --amber:#F59E0B;--amberbg:rgba(245,158,11,.16);
+  --rose:#FB7185;
+  --phone-bezel:linear-gradient(155deg,#553175,#14061D 60%,#2E1344);
+  --shadow:0 36px 80px -28px rgba(0,0,0,.72);
+}
+:root[data-theme="light"]{
+  --bg:#FBF6EE;--bg2:#F3EAE0;--sf:#EFE6F7;--sf2:#E5D7F2;--ch:#FFF3D6;
+  --card:#FFFFFF;--card2:#F7F1FA;--line:rgba(43,26,58,.12);--line2:rgba(43,26,58,.24);
+  --ink:#2B1A3A;--ink2:#5C4A6F;--mut:#7A6B8D;
+  --gold:#D49200;--gold2:#E6A800;--goldbg:rgba(230,168,0,.17);--goldink:#2B1A3A;
+  --teal:#1B8A79;--tealbg:rgba(27,138,121,.13);
+  --lilac:#7C3AED;--lilacbg:rgba(124,58,237,.12);
+  --sky:#2563EB;--skybg:rgba(37,99,235,.12);
+  --amber:#B45309;--amberbg:rgba(217,119,6,.14);
+  --rose:#BE123C;
+  --phone-bezel:linear-gradient(155deg,#4B355E,#22152E 60%,#39244A);
+  --shadow:0 32px 70px -28px rgba(43,26,58,.32);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;transition:background .25s,color .25s}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+p{margin:0 0 12px;max-width:66ch}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,36px)}
+
+/* Top sticky bar */
+.topbar{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--ch) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;flex-wrap:wrap;padding:8px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-family:"Plus Jakarta Sans",sans-serif;font-size:15px}
+.brand img{height:34px;width:auto;display:block}
+.brand small{font-weight:500;color:var(--mut);font-size:13px}
+.navlinks{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.navlinks a{text-decoration:none;color:var(--ink2);font-size:13.5px;font-weight:500;padding:6px 11px;border-radius:999px;transition:background .15s,color .15s}
+.navlinks a:hover{background:var(--sf);color:var(--ink)}
+.theme-btn{border:1px solid var(--line2);background:var(--sf);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.theme-btn:hover{border-color:var(--gold)}
+
+/* Intro band */
+.intro{padding:clamp(28px,4vw,52px) 0 clamp(20px,3vw,36px);background:radial-gradient(900px 420px at 78% -10%,rgba(184,140,242,.18),transparent 65%),radial-gradient(650px 360px at 14% 10%,rgba(255,200,61,.11),transparent 60%)}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold);background:var(--goldbg);padding:5px 12px;border-radius:999px;margin-bottom:14px}
+.intro h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;max-width:24ch;margin-bottom:14px}
+.intro .lead{font-size:17px;color:var(--ink2);max-width:64ch;margin-bottom:18px}
+.thesis-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+@media(max-width:820px){.thesis-row{grid-template-columns:1fr}}
+.thesis{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.thesis b{display:block;font-size:14px;color:var(--gold);margin-bottom:4px}
+.thesis span{font-size:13.5px;color:var(--ink2);line-height:1.45}
+
+/* Showcase sections */
+.band{padding:clamp(32px,4.5vw,56px) 0;border-top:1px solid var(--line)}
+.band.alt{background:var(--bg2)}
+.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.section-head h2{font-size:clamp(24px,3vw,34px);line-height:1.12}
+.section-head p{color:var(--ink2);margin:6px 0 0;font-size:15px}
+.sim-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sim-pill{border:1px solid var(--line2);background:var(--card);color:var(--ink2);padding:7px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.sim-pill:hover{border-color:var(--gold);color:var(--ink)}
+.sim-pill.on{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+
+/* Split stage: Phone + Annotated Walkthrough */
+.stage-grid{display:grid;grid-template-columns:390px minmax(0,1fr);gap:clamp(24px,4vw,52px);align-items:start}
+@media(max-width:960px){.stage-grid{grid-template-columns:1fr}}
+.phone-col{display:flex;flex-direction:column;align-items:center}
+.phone-caption{font-size:12.5px;color:var(--mut);text-align:center;margin-top:10px;max-width:340px}
+
+/* Phone Frame */
+.phone{width:min(100%,376px);height:768px;border-radius:46px;padding:11px;background:var(--phone-bezel);box-shadow:var(--shadow),inset 0 0 0 1.5px rgba(255,255,255,.14);flex:none}
+.scr{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:13.5px;line-height:1.35}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:11px 22px 4px;font-size:12px;font-weight:600;color:var(--ink2);flex:none}
+.sb .notch{width:76px;height:18px;border-radius:999px;background:rgba(0,0,0,.38)}
+:root[data-theme="light"] .sb .notch{background:rgba(43,26,58,.14)}
+
+/* App Header inside phone */
+.ph-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 14px 7px;flex:none}
+.ph-logo{height:30px;width:auto;display:block;flex:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.22))}
+.wk-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px 6px}
+.wk-nav{display:flex;align-items:center;gap:2px}
+.wk-nav button{width:24px;height:24px;border-radius:8px;border:0;background:transparent;color:var(--ink2);cursor:pointer;display:grid;place-items:center;font-size:14px}
+.wk-nav button:hover{background:var(--sf);color:var(--ink)}
+.wk-nav button:disabled{opacity:.3;cursor:default}
+.wk-label{font-weight:700;font-size:12.5px;letter-spacing:-.01em;color:var(--ink2)}
+.view-seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+.view-seg button{border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;cursor:pointer;transition:all .15s}
+.view-seg button.on{background:var(--goldbg);color:var(--gold)}
+.head-right{display:flex;align-items:center;gap:6px}
+.off-pill{display:none;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--amberbg);color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 40%,transparent)}
+.off-pill.on{display:inline-flex}
+.off-pill i{width:6px;height:6px;border-radius:50%;background:var(--amber);display:block}
+.icon-btn{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;position:relative;transition:border-color .15s,background .15s}
+.icon-btn:hover{border-color:var(--gold)}
+.icon-btn .dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--gold);display:none}
+.icon-btn.on .dot{display:block}
+
+/* Scrollable body inside phone */
+.pbody{flex:1;overflow-y:auto;padding:0 12px 14px;scrollbar-width:none}
+.pbody::-webkit-scrollbar{display:none}
+
+/* === HOME: TIDEPOOL EMOJI CLOUD === */
+.cloud-card{position:relative;background:radial-gradient(120% 110% at 50% 35%,color-mix(in srgb,var(--sf2) 85%,var(--card)),var(--card));border:1px solid var(--line);border-radius:22px;padding:10px 10px 8px;overflow:hidden}
+.cloud-top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 2px}
+.cloud-top .tag{font-size:11.5px;font-weight:700;color:var(--ink2)}
+.cloud-top .meta{font-size:11px;color:var(--mut)}
+.cloud-stage{position:relative;height:146px;width:100%}
+.orb{position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;cursor:pointer;display:grid;place-items:center;border-radius:50%;transition:transform .22s cubic-bezier(.22,1,.36,1),filter .2s,opacity .2s;padding:0}
+.orb::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--halo,var(--lilacbg));opacity:.65;transition:opacity .2s,transform .2s}
+.orb span{position:relative;z-index:1;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.22))}
+.orb:hover{transform:translate(-50%,-50%) scale(1.13)}
+.orb.sel{transform:translate(-50%,-50%) scale(1.18);z-index:4}
+.orb.sel::before{opacity:1;box-shadow:0 0 0 2px var(--gold),0 0 18px color-mix(in srgb,var(--gold) 45%,transparent)}
+.orb.dim{opacity:.32}
+.orb .cnt{position:absolute;bottom:-2px;right:-2px;z-index:2;font-size:9.5px;font-weight:800;background:var(--ch);color:var(--ink);border:1px solid var(--line2);min-width:16px;height:16px;padding:0 4px;border-radius:999px;display:grid;place-items:center;opacity:0;transition:opacity .15s}
+.orb:hover .cnt,.orb.sel .cnt{opacity:1}
+
+/* Slim 7-day cadence ribbon tucked at bottom of cloud */
+.day-rail{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.day-pip{border:0;background:transparent;border-radius:10px;padding:3px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:10.5px;font-weight:600;transition:background .15s}
+.day-pip:hover:not(:disabled){background:var(--sf)}
+.day-pip.today{color:var(--gold)}
+.day-pip.sel{background:var(--goldbg);color:var(--ink)}
+.day-pip:disabled{opacity:.35;cursor:default}
+.pip-dots{display:flex;gap:2px;height:5px;align-items:center}
+.pip-dots i{width:4px;height:4px;border-radius:50%;background:var(--teal);display:block}
+.pip-dots i.w{background:var(--gold)}
+.pip-dots i.m{background:var(--lilac)}
+
+/* === HOME: HORIZONTAL ACTIONABLE RHYTHM STRIP === */
+.r-head{display:flex;justify-content:space-between;align-items:center;margin:10px 2px 6px}
+.r-head span{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.r-head a{font-size:11.5px;color:var(--gold);text-decoration:none;font-weight:600}
+.r-deck{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.r-deck::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 156px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s}
+.rcard.quiet{border-color:color-mix(in srgb,var(--gold) 45%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--goldbg) 55%,var(--card)),var(--card))}
+.rc-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.rc-id{display:flex;align-items:center;gap:6px;min-width:0}
+.rc-id .em{font-size:18px;line-height:1}
+.rc-id .nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-go{width:24px;height:24px;border-radius:999px;border:0;background:var(--sf2);color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:10px;flex:none;transition:background .15s,transform .15s}
+.rcard.quiet .rc-go{background:var(--gold);color:var(--goldink)}
+.rc-go:hover{transform:scale(1.1)}
+.rc-chain{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.rc-chain i{height:5px;border-radius:999px;background:var(--line);display:block}
+.rc-chain i.on{background:var(--teal)}
+.rc-chain i.q{background:color-mix(in srgb,var(--gold) 55%,transparent)}
+.rc-chain i.fut{background:transparent;border:1px dashed var(--line2)}
+.rc-sub{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard.quiet .rc-sub{color:var(--gold);font-weight:600}
+
+/* Offline notice inside phone */
+.off-banner{display:none;margin:8px 0 2px;padding:7px 10px;border-radius:12px;background:var(--amberbg);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);font-size:11.5px;color:var(--ink);align-items:center;justify-content:space-between;gap:8px}
+.off-banner.on{display:flex}
+
+/* Active filter chip */
+.fchip{display:none;margin:8px 2px 0;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mut)}
+.fchip.on{display:flex}
+.fchip button{border:0;background:var(--goldbg);color:var(--ink);font-weight:700;font-size:11.5px;padding:4px 10px;border-radius:999px;cursor:pointer}
+
+/* Timeline entries */
+.tl h4{margin:12px 4px 2px;font-size:11.5px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:flex;justify-content:space-between;align-items:center}
+.tl h4 span{font-weight:500;text-transform:none;letter-spacing:0;font-size:10.5px;opacity:.75}
+
+/* === HOME: 7-ROW STACKED TIMELINE STRIPS (rolling 7 days) === */
+.strips-stage{position:relative;padding:2px 2px 4px}
+.strips-axis{display:grid;grid-template-columns:38px 1fr;align-items:center;margin-bottom:3px;font-size:9.5px;color:var(--mut);font-family:"JetBrains Mono",monospace}
+.strips-ticks{position:relative;height:12px}
+.strips-ticks span{position:absolute;top:0;transform:translateX(-50%)}
+.srow{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:6px;padding:2px 4px;border-radius:9px;cursor:pointer;transition:background .15s}
+.srow:hover{background:color-mix(in srgb,var(--sf2) 55%,transparent)}
+.srow.sel{background:var(--goldbg)}
+.srow-lbl{font-size:10.5px;font-weight:700;color:var(--mut);text-align:left;white-space:nowrap}
+.srow.today .srow-lbl{color:var(--gold)}
+.srow-track{position:relative;height:21px}
+.srow-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);border-radius:99px;background:var(--line)}
+.srow-guides{position:absolute;inset:0;pointer-events:none}
+.srow-guides i{position:absolute;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--line) 55%,transparent)}
+.tbar{position:absolute;top:50%;height:6px;transform:translateY(-50%);border-radius:99px;opacity:.68;pointer-events:none}
+.tem{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:13.5px;line-height:1;cursor:pointer;border:0;background:transparent;padding:0;transition:transform .15s,filter .15s;z-index:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
+.tem:hover{transform:translate(-50%,-50%) scale(1.28);z-index:4}
+.tem.active{transform:translate(-50%,-50%) scale(1.3);filter:drop-shadow(0 0 6px var(--gold))}
+
+/* Per-day TimelineStrip inside the feed (preserved!) */
+.day-strip{position:relative;height:28px;margin:2px 2px 7px;padding:0 2px}
+.day-strip::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);border-radius:99px;background:var(--line)}
+.day-strip .tbar{height:7px}
+.day-strip .tem{font-size:16px}
+.day-strip-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--mut);opacity:.55;font-family:"JetBrains Mono",monospace;margin:-5px 2px 5px;pointer-events:none}
+.en{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:9px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:6px;transition:border-color .2s,box-shadow .2s,background .2s}
+.en.hi{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent);background:color-mix(in srgb,var(--goldbg) 45%,var(--card))}
+.en .e{font-size:20px;text-align:center}
+.en .n{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en .tm{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.en .qtag{font-size:10px;font-weight:700;color:var(--amber);background:var(--amberbg);padding:1px 6px;border-radius:999px}
+.en .d{font-size:12px;color:var(--ink2);font-family:"JetBrains Mono",monospace;font-weight:500}
+
+/* Bottom Tab Bar */
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);background:var(--ch);padding:6px 4px 12px;flex:none}
+.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--mut);cursor:pointer;padding:2px 0}
+.tabs button.on{color:var(--gold);font-weight:700}
+.tabs svg{width:19px;height:19px}
+
+/* Bottom Sheet inside Phone */
+.scrim{position:absolute;inset:0;background:rgba(10,0,22,.54);opacity:0;pointer-events:none;transition:opacity .22s;z-index:10}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;inset:auto 0 0 0;max-height:82%;overflow-y:auto;background:var(--card);border-top:1px solid var(--line2);border-radius:24px 24px 0 0;padding:10px 16px 20px;box-shadow:0 -20px 44px rgba(0,0,0,.4);transform:translateY(105%);transition:transform .24s cubic-bezier(.22,1,.36,1);z-index:11}
+.sheet.on{transform:none}
+.grab{width:38px;height:4px;border-radius:99px;background:var(--line2);margin:0 auto 12px}
+.sheet h3{font-size:16px;margin-bottom:10px}
+.sheet label{display:block;font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+.sheet input[type="search"],.sheet input[type="url"]{width:100%;font-size:14px;padding:9px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-radius:12px;padding:3px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;color:var(--ink2);font-size:12px;font-weight:600;padding:7px 0;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--gold);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);background:var(--bg);color:var(--ink);font-size:12.5px;font-weight:500;padding:6px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+.chip.on{background:var(--goldbg);border-color:var(--gold);color:var(--ink);font-weight:700}
+
+/* === SESSIONS / TIMER PHONE + TABLET/WEB EXPANSION === */
+.stage-grid.wide-sess{grid-template-columns:minmax(0,1fr)}
+.phone.wide{width:min(100%,680px);height:auto;min-height:650px;border-radius:30px;padding:10px}
+.phone.wide .scr{border-radius:22px;height:auto;min-height:630px}
+.phone.wide .sb{display:none}
+.phone.wide .preset-dock{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;padding:4px 0 10px}
+.phone.wide .sess-desktop-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.phone.wide .recipe-box{margin-top:0}
+.preset-dock{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:2px 0 6px}
+.ptile{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:7px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:all .16s}
+.ptile .pe{font-size:21px;line-height:1}
+.ptile .pl{font-size:10px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ptile:hover{border-color:var(--line2);transform:translateY(-1px)}
+.ptile.on{background:var(--goldbg);border-color:var(--gold);box-shadow:0 4px 14px -4px color-mix(in srgb,var(--gold) 40%,transparent)}
+.ptile.on .pl{color:var(--gold);font-weight:700}
+
+/* Silent resume toast inside Sessions phone */
+.resume-toast{display:none;margin:4px 0 6px;padding:8px 10px;border-radius:14px;background:var(--tealbg);border:1px solid color-mix(in srgb,var(--teal) 45%,transparent);align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
+.resume-toast.on{display:flex}
+.resume-toast b{color:var(--teal);display:block;font-size:12px}
+.resume-toast button{border:0;background:var(--teal);color:#0F1E1C;font-weight:700;font-size:11px;padding:5px 9px;border-radius:999px;cursor:pointer;flex:none}
+
+/* Selected preset header + attached recipe pill */
+.preset-hero{text-align:center;margin:6px 0 4px}
+.preset-title{display:inline-flex;align-items:center;gap:7px;font-family:"Plus Jakarta Sans",sans-serif;font-size:19px;font-weight:800}
+.preset-meta{font-size:12px;color:var(--mut);margin-top:2px}
+
+/* Center Count-Up Ring */
+.ring-wrap{position:relative;width:214px;height:214px;margin:8px auto 10px;display:grid;place-items:center}
+.ring-svg{width:214px;height:214px;transform:rotate(-90deg)}
+.ring-bg{stroke:var(--line2);fill:none;stroke-width:6}
+.ring-fg{fill:none;stroke-width:6.5;stroke-linecap:round;transition:stroke-dashoffset .35s ease,stroke .25s ease}
+.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring-emoji{font-size:26px;line-height:1;margin-bottom:4px}
+.ring-time{font-family:"JetBrains Mono",monospace;font-size:40px;font-weight:500;letter-spacing:-.03em;line-height:1}
+.ring-sub{font-size:11.5px;color:var(--mut);margin-top:4px;display:flex;align-items:center;gap:6px}
+.ring-sub .bell-count{color:var(--gold);font-weight:700}
+
+/* Visual Bell Timeline Strip under ring */
+.bell-track{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 auto 12px;flex-wrap:wrap}
+.bt-node{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink2)}
+.bt-node.accent{border-color:color-mix(in srgb,var(--gold) 45%,transparent);color:var(--gold)}
+.bt-arrow{font-size:11px;color:var(--mut)}
+
+/* Timer Action Controls */
+.t-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 12px}
+.btn-start{width:68px;height:68px;border-radius:50%;border:0;background:var(--gold);color:var(--goldink);cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 26px -6px color-mix(in srgb,var(--gold) 60%,transparent);transition:transform .15s}
+.btn-start:hover{transform:scale(1.06)}
+.btn-sec{width:50px;height:50px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;transition:background .15s}
+.btn-sec:hover{background:var(--sf2)}
+
+/* Attached Preset Settings Drawer (Trigger + Body) */
+.recipe-box{background:var(--card);border:1px solid var(--line2);border-radius:18px;overflow:hidden;margin-top:4px}
+.recipe-head{width:100%;border:0;background:transparent;padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:left}
+.recipe-head .rh-l{display:flex;align-items:center;gap:8px;min-width:0}
+.recipe-head .rh-title{font-size:12.5px;font-weight:700;color:var(--ink)}
+.recipe-head .rh-sum{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recipe-head .chev{font-size:12px;color:var(--mut);transition:transform .2s}
+.recipe-box.open .chev{transform:rotate(180deg)}
+.recipe-body{display:none;border-top:1px solid var(--line);padding:12px;flex-direction:column;gap:13px}
+.recipe-box.open .recipe-body{display:flex}
+.rsec-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+
+/* Tactile Stepper + Quick Chips */
+.stepper-row{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:7px}
+.step-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:18px;font-weight:700;cursor:pointer;display:grid;place-items:center}
+.step-btn:hover{border-color:var(--gold);color:var(--gold)}
+.step-val{text-align:center}
+.step-val b{font-family:"JetBrains Mono",monospace;font-size:19px;display:block;line-height:1.1}
+.step-val span{font-size:10.5px;color:var(--mut)}
+
+/* Block pills for multi-interval presets */
+.blocks-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.blk{border:1px solid var(--line2);background:var(--bg);border-radius:12px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.blk.on{background:var(--goldbg);border-color:var(--gold);color:var(--ink)}
+.blk-add{border:1px dashed var(--line2);background:transparent;border-radius:12px;padding:6px 10px;font-size:12px;color:var(--mut);cursor:pointer}
+.blk-add:hover{border-color:var(--gold);color:var(--gold)}
+
+/* Sound chip with pulse on play */
+.sound-chip{border:1px solid var(--line2);background:var(--bg);color:var(--ink2);font-size:12px;font-weight:600;padding:6px 9px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s}
+.sound-chip.on{background:var(--goldbg);border-color:var(--gold);color:var(--ink)}
+.sound-chip.ring{transform:scale(1.07);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}
+
+/* Ownership bar at bottom of settings */
+.own-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut)}
+.own-bar .acts{display:flex;gap:6px}
+.own-btn{border:1px solid var(--line2);background:var(--sf);color:var(--ink);font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer}
+.own-btn.prim{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+
+/* Saved confirmation toast inside Sessions phone */
+.save-banner{display:none;margin:0 0 8px;padding:9px 11px;border-radius:14px;background:var(--goldbg);border:1px solid var(--gold);font-size:12px;align-items:center;justify-content:space-between;gap:8px}
+.save-banner.on{display:flex}
+.save-banner b{color:var(--gold)}
+
+/* Recovery sheet card inside Sessions phone */
+.rec-window{background:var(--bg);border:1px solid var(--line2);border-radius:14px;padding:10px 12px;margin:8px 0 12px;display:flex;justify-content:space-between;align-items:center}
+.rec-window .big{font-family:"JetBrains Mono",monospace;font-size:22px;font-weight:600}
+.rec-window .span{font-size:11.5px;color:var(--teal);font-weight:600}
+.sheet-btn{width:100%;padding:11px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--sf);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer;margin-bottom:8px;text-align:center}
+.sheet-btn.prim{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+.sheet-btn.ghost{background:transparent;border-color:transparent;color:var(--mut);font-weight:600}
+
+/* Right column: Design Callouts */
+.notes-col{display:flex;flex-direction:column;gap:14px}
+.callout{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.callout .num{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.callout h3{font-size:17px;margin-bottom:6px}
+.callout p{font-size:14px;color:var(--ink2);margin:0 0 8px}
+.callout p:last-child{margin-bottom:0}
+.callout .diff{font-size:13px;color:var(--teal);background:var(--tealbg);padding:8px 11px;border-radius:11px;margin-top:8px}
+
+/* Comparison & Decisions */
+.cmp-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;font-size:14px}
+.cmp-table th,.cmp-table td{padding:13px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.cmp-table th{background:var(--sf);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+.cmp-table tr:last-child td{border-bottom:0}
+.cmp-table td:first-child{font-weight:700;width:20%}
+@media(max-width:720px){.cmp-table,.cmp-table tbody,.cmp-table tr,.cmp-table td,.cmp-table th{display:block;width:100%}.cmp-table thead{display:none}.cmp-table tr{border-bottom:2px solid var(--line2);padding:8px 0}.cmp-table td{border-bottom:0;padding:5px 14px}}
+
+.dec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+@media(max-width:780px){.dec-grid{grid-template-columns:1fr}}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.dcard h3{font-size:16px;margin-bottom:8px}
+.dcard .opt{padding-left:11px;border-left:3px solid var(--gold);font-size:13.5px;margin-bottom:8px}
+.dcard .opt b{color:var(--gold)}
+.dcard .alt-opt{font-size:13.5px;color:var(--ink2);padding-left:11px;border-left:3px solid var(--line2)}
+footer{padding:28px 0 44px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <img src="../../app/public/icons/tada-logotype.png" alt="TA-DA!">
+      <span>v0.8 <small>Rev 2 · Home (Cloud + 7-Row Strips) &amp; Sessions</small></span>
+    </div>
+    <nav class="navlinks" aria-label="Sections">
+      <a href="#home-mock">Front page</a>
+      <a href="#sessions-mock">Timer fixes</a>
+      <a href="#compare">vs. Claude’s draft</a>
+      <a href="#decisions">Decisions</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch colour theme">☀️ Light</button>
+    </nav>
+  </div>
+</header>
+
+<section class="intro">
+  <div class="wrap">
+    <span class="kicker">⚡ v0.8 Mockup · Rev 2</span>
+    <h1>Rolling 7 days two ways, daily timelines kept intact, and a responsive timer dock</h1>
+    <p class="lead">Updated with your notes: the real <strong>TA-DA!</strong> logo stays put, the top card switches between an organic <strong>rolling 7-day Tidepool Cloud</strong> and <strong>7 stacked daily <code>TimelineStrip</code> rows</strong>, every day in the feed keeps its interactive daily timeline strip, rhythms cap at the top four actionable cards, and the Sessions preset dock expands cleanly on tablet &amp; web.</p>
+    <div class="thesis-row">
+      <div class="thesis">
+        <b>1. Rolling 7 days: Cloud OR 7 stacked strips</b>
+        <span>No empty Monday columns — always your last 7 days, view-switchable between the floating emoji cloud and 7 stacked circadian <code>TimelineStrip</code> rows.</span>
+      </div>
+      <div class="thesis">
+        <b>2. Daily strips &amp; interactivity preserved</b>
+        <span>Every day in the feed keeps its 24h <code>TimelineStrip</code> — tap any emoji on a day strip to highlight and jump straight to that entry.</span>
+      </div>
+      <div class="thesis">
+        <b>3. Responsive preset dock + Tailwind v4 first</b>
+        <span>6 slots on phone, 8+ across on tablet/web. Build order starts with the Tailwind v4 upgrade so every screen is styled once.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 1: FRONT PAGE ==================== -->
+<section class="band" id="home-mock">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>1. Front Page — Rolling 7 Days (Cloud ↔ 7-Row Strips) &amp; Rhythm Deck</h2>
+        <p>Compare <strong>🫧 Cloud</strong> and <strong>≡ 7-Day Strips</strong> live inside the phone, tap emojis on either view or on each day’s timeline strip, or flip Offline mode.</p>
+      </div>
+      <div class="sim-bar">
+        <button class="sim-pill on" id="simViewCloud" type="button">🫧 Tidepool Cloud</button>
+        <button class="sim-pill" id="simViewStrips" type="button">≡ 7 Stacked Strips</button>
+        <button class="sim-pill" id="simOfflineBtn" type="button">📡 Offline</button>
+        <button class="sim-pill" id="simResetHomeBtn" type="button">↺ Clear</button>
+      </div>
+    </div>
+
+    <div class="stage-grid">
+      <!-- HOME PHONE -->
+      <div class="phone-col">
+        <div class="phone" aria-label="Interactive front page mockup">
+          <div class="scr" id="homeScr">
+            <div class="sb">
+              <span>19:42</span>
+              <span class="notch" aria-hidden="true"></span>
+              <span>●●● 82%</span>
+            </div>
+
+            <!-- Compact single-line header with real TA-DA! logo -->
+            <div class="ph-head">
+              <img class="ph-logo" src="../../app/public/icons/tada-logotype.png" alt="TA-DA!">
+              <div class="head-right">
+                <span class="off-pill" id="offPill"><i></i>Offline · 2</span>
+                <button class="icon-btn" id="homeFilterBtn" type="button" aria-label="Search and filter timeline">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <span class="dot"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Scrollable body -->
+            <div class="pbody" id="homeBody">
+              <!-- Rolling 7-Day Glance Card (Cloud OR 7 Stacked TimelineStrips) -->
+              <div class="cloud-card">
+                <div class="wk-bar">
+                  <div class="wk-nav">
+                    <button id="wkPrev" type="button" aria-label="Previous 7 days">‹</button>
+                    <span class="wk-label" id="wkLabel">Last 7 days</span>
+                    <button id="wkNext" type="button" aria-label="Next 7 days" disabled>›</button>
+                  </div>
+                  <div class="view-seg" id="glanceSeg" role="tablist" aria-label="7-day view mode">
+                    <button type="button" data-view="cloud" class="on">🫧 Cloud</button>
+                    <button type="button" data-view="strips">≡ 7 Strips</button>
+                  </div>
+                </div>
+
+                <!-- Mode A: Organic Tidepool Cloud -->
+                <div id="cloudView">
+                  <div class="cloud-top">
+                    <span class="tag" id="cloudTag">Last 7 days · Sun 13 – Sat 19</span>
+                    <span class="meta" id="cloudMeta">21 moments</span>
+                  </div>
+                  <div class="cloud-stage" id="cloudStage" role="group" aria-label="Rolling 7-day emoji cloud"></div>
+                  <div class="day-rail" id="dayRail" role="group" aria-label="Filter by day"></div>
+                </div>
+
+                <!-- Mode B: 7 Stacked Daily TimelineStrips -->
+                <div id="stripsView" style="display:none">
+                  <div class="strips-stage" id="stripsStage"></div>
+                </div>
+              </div>
+
+              <!-- Horizontal Actionable Rhythm Deck -->
+              <div class="r-head">
+                <span>Rhythms</span>
+                <a href="#sessions-mock">All rhythms →</a>
+              </div>
+              <div class="r-deck" id="rDeck"></div>
+
+              <!-- Honest offline notice (only when offline) -->
+              <div class="off-banner" id="offBanner">
+                <span>Showing cached entries · 2 new entries will sync when back online</span>
+              </div>
+
+              <!-- Active filter chip -->
+              <div class="fchip" id="homeFchip">
+                <span>Filtered by</span>
+                <button id="homeFclear" type="button"></button>
+              </div>
+
+              <!-- Timeline feed -->
+              <div class="tl" id="homeTl"></div>
+            </div>
+
+            <!-- Bottom Tab Bar -->
+            <nav class="tabs" id="homeTabs" aria-label="App tabs"></nav>
+
+            <!-- Filter Bottom Sheet -->
+            <div class="scrim" id="homeScrim"></div>
+            <div class="sheet" id="homeSheet" role="dialog" aria-label="Search and filter">
+              <div class="grab"></div>
+              <h3>Search &amp; filter</h3>
+              <input id="homeSearch" type="search" placeholder="Search entries or dates (“last March”)">
+              <label>Zoom</label>
+              <div class="seg" id="homeZoom">
+                <button type="button" class="on">Day</button>
+                <button type="button">Week</button>
+                <button type="button">Month</button>
+                <button type="button">Year</button>
+              </div>
+              <label>Categories</label>
+              <div class="chips" id="homeCatChips"></div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-caption">Live mockup · Flip between 🫧 Cloud &amp; ≡ 7 Strips, tap any emoji in the cloud or on any day’s timeline strip to filter/jump.</div>
+      </div>
+
+      <!-- ANNOTATED RATIONALE FOR HOME -->
+      <div class="notes-col">
+        <div class="callout">
+          <div class="num">01 · Logo stays, clutter goes</div>
+          <h3>The TA-DA! logotype anchors a lean top bar</h3>
+          <p>The real <strong>TA-DA!</strong> wordmark stays top-left at a crisp 30px height — unmistakable brand personality without eating 80px of mobile chrome. Beside it sit only the single Search/Filter icon and, when disconnected, the calm amber <strong>Offline · 2</strong> pill.</p>
+        </div>
+
+        <div class="callout">
+          <div class="num">02 · Rolling Last 7 Days — Two Lenses</div>
+          <h3>Switch between Tidepool Cloud and 7 Stacked <code>TimelineStrip</code> Rows</h3>
+          <p>Using a <strong>rolling last 7 days</strong> (<code>Sun 13 – Sat 19</code>, stepping back 7 days with <code>‹</code> / <code>›</code>) means Monday mornings never show six empty future slots — the card is always full of real life.</p>
+          <p><strong>• 🫧 Tidepool Cloud:</strong> Organic floating emoji sized by presence, interactive on tap to filter the timeline, with a slim 7-day dot rail underneath.</p>
+          <p><strong>• ≡ 7 Stacked Strips:</strong> Reuses your existing <code>TimelineStrip.vue</code> + <code>useTimelinePosition</code> — seven 24h rows stacked with subtle <code>6a · 12p · 6p</code> guides. Morning sits line up vertically down the left, evening reflections cluster on the right: your actual circadian rhythm at a glance. Tap any row to filter that day, or tap any emoji on a strip to filter that practice.</p>
+        </div>
+
+        <div class="callout">
+          <div class="num">03 · Actionable Rhythms (Top 4)</div>
+          <h3>Compact horizontal deck — quiet &amp; most active first</h3>
+          <p>Shows up to <strong>4 rhythms</strong> in a fixed 76px horizontal strip (quiet rhythms needing a gentle nudge first, then your most active chains, with <em>All rhythms →</em> for the rest). Tap <strong>▶</strong> on <strong>🥋 Tai chi</strong> right now to load it straight into the Sessions timer below.</p>
+        </div>
+
+        <div class="callout">
+          <div class="num">04 · Daily <code>TimelineStrip</code> Preserved &amp; Interactive</div>
+          <h3>Every day in the feed keeps its 24h strip — and tapping an emoji jumps to the card</h3>
+          <p>Nothing gets stripped out of the day feed: beneath every date heading sits the full interactive <code>TimelineStrip</code> with category-coloured duration bars and time-positioned emoji. Tap any emoji on a day’s strip (e.g. <code>🧘</code> or <code>🌙</code> under Today) to highlight and scroll directly to that entry card.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 2: SESSIONS / TIMER FIXES ==================== -->
+<section class="band alt" id="sessions-mock">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>2. Timer / Sessions — Responsive Preset Dock, Attached Settings &amp; Calm Resume</h2>
+        <p>Switch between <strong>📱 Phone (6 slots)</strong> and <strong>💻 Tablet / Web (all 8+ presets)</strong>, tap bell chips to hear live audio previews, or test Freeze Recovery.</p>
+      </div>
+      <div class="sim-bar">
+        <button class="sim-pill on" id="simSessPhone" type="button">📱 Phone (6)</button>
+        <button class="sim-pill" id="simSessWide" type="button">💻 Tablet / Web (8+)</button>
+        <button class="sim-pill on" id="simModeReady" type="button">⏱️ Live</button>
+        <button class="sim-pill" id="simModeSilent" type="button">🔄 Silent Resume</button>
+        <button class="sim-pill" id="simModeAmbig" type="button">🌙 Ambiguous (3h+)</button>
+      </div>
+    </div>
+
+    <div class="stage-grid" id="sessStageGrid">
+      <!-- SESSIONS PHONE -->
+      <div class="phone-col">
+        <div class="phone" id="sessPhone" aria-label="Interactive sessions timer mockup">
+          <div class="scr" id="sessScr">
+            <div class="sb">
+              <span>08:34</span>
+              <span class="notch" aria-hidden="true"></span>
+              <span>●●● 82%</span>
+            </div>
+
+            <div class="ph-head" style="padding-bottom:4px">
+              <img class="ph-logo" src="../../app/public/icons/tada-logotype.png" alt="TA-DA!">
+              <span style="font-size:11.5px;font-weight:700;color:var(--mut)">Sessions</span>
+            </div>
+
+            <div class="pbody" id="sessBody" style="padding-top:2px">
+              <!-- TOP: Responsive Icon Preset Dock (6 on phone, 8+ on tablet/web) -->
+              <div class="preset-dock" id="presetDock" role="tablist" aria-label="Favourite timer presets"></div>
+
+              <!-- Silent resume banner (only in Silent Resume demo) -->
+              <div class="resume-toast" id="resumeToast">
+                <div>
+                  <b>Kept counting while backgrounded</b>
+                  <span>Morning Sit · started 08:00</span>
+                </div>
+                <button id="resumeFinishBtn" type="button">Finish</button>
+              </div>
+
+              <!-- Saved confirmation toast (proves wall-clock start time fix) -->
+              <div class="save-banner" id="saveBanner">
+                <span id="saveBannerText"></span>
+                <button id="saveDismiss" type="button" style="border:0;background:transparent;color:var(--ink);font-weight:700;cursor:pointer">✕</button>
+              </div>
+
+              <div class="sess-desktop-grid">
+              <div>
+              <!-- Selected Preset Title -->
+              <div class="preset-hero">
+                <div class="preset-title" id="presetTitle">🧘 Morning Sit</div>
+                <div class="preset-meta" id="presetMeta">Mindfulness · Counts up · 10m bells</div>
+              </div>
+
+              <!-- Count-up Ring -->
+              <div class="ring-wrap">
+                <svg class="ring-svg" viewBox="0 0 120 120">
+                  <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+                  <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"></circle>
+                </svg>
+                <div class="ring-mid">
+                  <div class="ring-emoji" id="ringEmoji">🧘</div>
+                  <div class="ring-time" id="ringTime">0:00</div>
+                  <div class="ring-sub" id="ringSub"><span>ready to sit</span></div>
+                </div>
+              </div>
+
+              <!-- Visual Bell Timeline Strip -->
+              <div class="bell-track" id="bellTrack"></div>
+
+              <!-- Primary Timer Controls -->
+              <div class="t-controls" id="tControls"></div>
+              </div>
+
+              <!-- Attached Preset Settings Drawer -->
+              <div class="recipe-box" id="recipeBox">
+                <button class="recipe-head" id="recipeToggle" type="button" aria-expanded="false">
+                  <div class="rh-l">
+                    <span style="font-size:16px">🎛️</span>
+                    <div style="min-width:0">
+                      <div class="rh-title" id="recipeTitle">Morning Sit settings</div>
+                      <div class="rh-sum" id="recipeSum">10s warm-up · 10m 🔔 ∞ · Gong</div>
+                    </div>
+                  </div>
+                  <span class="chev">▾</span>
+                </button>
+
+                <div class="recipe-body" id="recipeBody">
+                  <!-- Category & Activity Icon Chips -->
+                  <div>
+                    <div class="rsec-label"><span>Practice</span><span id="catReadout" style="color:var(--ink2)">Mindfulness · Sitting</span></div>
+                    <div class="chips" id="sCatChips" style="margin-bottom:6px"></div>
+                    <div class="chips" id="sSubChips"></div>
+                  </div>
+
+                  <!-- Cadence: Open-ended vs Timed Blocks -->
+                  <div>
+                    <div class="rsec-label"><span>Cadence</span></div>
+                    <div class="seg" id="cadenceSeg" style="grid-template-columns:1fr 1fr;margin-bottom:8px">
+                      <button type="button" data-m="unlimited" class="on">∞ Open-ended</button>
+                      <button type="button" data-m="fixed">◎ Timed blocks</button>
+                    </div>
+
+                    <!-- Tactile Stepper + Quick Chips -->
+                    <div class="stepper-row">
+                      <button class="step-btn" id="durMinus" type="button" aria-label="Decrease minutes">−</button>
+                      <div class="step-val">
+                        <b id="durReadout">10 min</b>
+                        <span id="durHint">bell repeats every 10 min</span>
+                      </div>
+                      <button class="step-btn" id="durPlus" type="button" aria-label="Increase minutes">+</button>
+                    </div>
+                    <div class="chips" id="durChips"></div>
+
+                    <!-- Multi-block sequence (shown in Timed blocks mode) -->
+                    <div id="blocksWrap" style="display:none;margin-top:8px">
+                      <div class="rsec-label"><span>Blocks in sequence</span></div>
+                      <div class="blocks-row" id="blocksRow"></div>
+                    </div>
+                  </div>
+
+                  <!-- Bell Sound Chips (playable Web Audio!) -->
+                  <div>
+                    <div class="rsec-label"><span>Bell sound</span><span style="color:var(--teal)">tap to preview</span></div>
+                    <div class="chips" id="bellChips"></div>
+                  </div>
+
+                  <!-- Warm-up segmented pill -->
+                  <div>
+                    <div class="rsec-label"><span>Settle-in warm-up</span></div>
+                    <div class="seg" id="warmupSeg">
+                      <button type="button" data-w="0">Off</button>
+                      <button type="button" data-w="5">5s</button>
+                      <button type="button" data-w="10" class="on">10s</button>
+                      <button type="button" data-w="20">20s</button>
+                    </div>
+                  </div>
+
+                  <!-- After session & link -->
+                  <div>
+                    <div class="rsec-label"><span>After session</span></div>
+                    <div class="chips" id="afterChips"></div>
+                  </div>
+
+                  <!-- Clear preset ownership bar -->
+                  <div class="own-bar">
+                    <span id="ownStatus">Editing “Morning Sit”</span>
+                    <div class="acts" id="ownActs"></div>
+                  </div>
+                </div>
+              </div>
+              </div><!-- /.sess-desktop-grid -->
+            </div>
+
+            <!-- Bottom Tab Bar -->
+            <nav class="tabs" id="sessTabs" aria-label="App tabs"></nav>
+
+            <!-- More Presets Bottom Sheet -->
+            <div class="scrim" id="moreScrim"></div>
+            <div class="sheet" id="moreSheet" role="dialog" aria-label="All presets">
+              <div class="grab"></div>
+              <h3>All presets</h3>
+              <p style="font-size:12px;color:var(--mut);margin:-4px 0 10px">Each preset carries its real activity emoji. ★ pins to the top dock.</p>
+              <div id="allPresetsList" style="display:flex;flex-direction:column;gap:7px"></div>
+            </div>
+
+            <!-- Ambiguous Recovery Bottom Sheet -->
+            <div class="scrim" id="recScrim"></div>
+            <div class="sheet" id="recSheet" role="dialog" aria-label="Resume or save interrupted session">
+              <div class="grab"></div>
+              <h3>Welcome back to 🧘 Morning Sit</h3>
+              <p style="font-size:12.5px;color:var(--ink2);margin:0">Started at <strong>08:00</strong>. The app went quiet after 34 min, and it’s now 11:12.</p>
+              <div class="rec-window">
+                <div>
+                  <div class="big">34 min</div>
+                  <div style="font-size:11px;color:var(--mut)">08:00 → 08:34</div>
+                </div>
+                <span class="span">✓ Saves at 08:00</span>
+              </div>
+              <button class="sheet-btn prim" id="recSaveBtn" type="button">Save 34 min (started 08:00)</button>
+              <button class="sheet-btn" id="recKeepBtn" type="button">Still going — keep counting (3h 12m)</button>
+              <button class="sheet-btn ghost" id="recDropBtn" type="button">Discard draft</button>
+            </div>
+          </div>
+        </div>
+        <div class="phone-caption">Live mockup · Tap ▶ to run a 3s settle-in &amp; count-up, tap bell chips for sound, or switch recovery states above.</div>
+      </div>
+
+      <!-- ANNOTATED RATIONALE FOR SESSIONS -->
+      <div class="notes-col">
+        <div class="callout">
+          <div class="num">01 · Responsive Preset Dock</div>
+          <h3>6 slots on phone, all 8+ presets on tablet &amp; web</h3>
+          <p>Hit <strong>💻 Tablet / Web (8+)</strong> above to see the responsive jump: on a phone you get your top 5 pinned presets + <code>⋯ More</code> at thumb height; on tablet and desktop the dock opens out to display all your presets across the top with the timer and preset settings side by side.</p>
+          <p>Every tile uses the preset’s existing <code>category</code>/<code>subcategory</code> emoji — zero schema change.</p>
+        </div>
+
+        <div class="callout">
+          <div class="num">02 · Unmistakable Preset Ownership</div>
+          <h3>Settings clearly belong to the chosen preset</h3>
+          <p>The collapsed drawer is explicitly named after whatever you selected — <strong>“Morning Sit settings”</strong>, <strong>“Tai Chi settings”</strong>, <strong>“Portal settings”</strong> — with a one-line summary of its warm-up, bell rhythm, and sound. Expand it and tweak any control: the footer switches from <em>“Editing Morning Sit”</em> to <strong>[ Update “Morning Sit” ]</strong> and <strong>[ Save as new ]</strong>, so you never wonder whether a tweak rewrites a preset or just runs once.</p>
+        </div>
+
+        <div class="callout">
+          <div class="num">03 · Visual, Playable Settings (No Homework)</div>
+          <h3>Bell-track preview, tactile stepper, and live audio chips</h3>
+          <p>Nested grey interval accordions and tiny number boxes are replaced by three calm gestures: an <strong>∞ Open-ended / ◎ Timed blocks</strong> switch, a big <strong>− / + stepper</strong> with quick minute chips, and a <strong>visual bell-track ribbon</strong> right beneath the timer ring (e.g. <code>10s settle → 5m 🎐 → 20m 🪘</code>).</p>
+          <p>Try tapping <strong>Bell, Chime, Gong, Cymbal</strong> inside the drawer — each plays a synthesized preview right in the browser.</p>
+        </div>
+
+        <div class="callout">
+          <div class="num">04 · Quiet Resume &amp; Start-Time Fix</div>
+          <h3>Backgrounded ≠ crashed; entries land when you started</h3>
+          <p>Use the two simulation pills above to compare both recovery cases:</p>
+          <p><strong>• Silent Resume:</strong> If the draft is recent (&lt;2h) and was running when backgrounded, don’t interrupt with a scary modal — silently catch up from <code>sessionWallStart</code> and show a slim teal confirmation pill with a one-tap <strong>Finish</strong>.</p>
+          <p><strong>• Ambiguous Return:</strong> Only ask when enough time has passed that you may have forgotten to stop. The bottom sheet shows the exact window (<code>08:00 → 08:34</code>) and confirms the entry will land at <strong>08:00</strong>, matching the wall-clock start fix already underway in <code>TimedInput.vue</code>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SECTION 3: COMPARISON ==================== -->
+<section class="band" id="compare">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>How this alternative compares to Claude’s proposal</h2>
+        <p>You can pick either direction wholesale, or mix parts — e.g. keep Claude’s day columns on Home while taking this Sessions dock and recovery flow.</p>
+      </div>
+    </div>
+    <table class="cmp-table">
+      <thead>
+        <tr>
+          <th>Area</th>
+          <th>Claude’s draft (<code>home-v0.8.html</code>)</th>
+          <th>This alternative (<code>v0.8-alt-home-and-sessions.html</code>)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Top of Home</td>
+          <td>“Good evening / Saturday 19 Dec” two-line greeting + filter button. Drops the TA-DA! logo.</td>
+          <td>Keeps the real <strong>TA-DA!</strong> logo top-left (30px) + honest-offline pill + single search/filter icon. Rolling 7-day stepper lives inside the glance card.</td>
+        </tr>
+        <tr>
+          <td>7-day glance</td>
+          <td>Mon–Sun 7 columns stacked from the bottom (future days faded on Mondays).</td>
+          <td><strong>Rolling last 7 days</strong> (always full) with a live toggle between <strong>🫧 Tidepool Cloud</strong> and <strong>≡ 7 Stacked <code>TimelineStrip</code> Rows</strong> (reusing your existing circadian strip code).</td>
+        </tr>
+        <tr>
+          <td>Daily timeline strips</td>
+          <td>Not shown in the phone mockup.</td>
+          <td>Preserved beneath every day heading in the feed — and interactive (tap any emoji on a day strip to highlight &amp; jump to that entry card).</td>
+        </tr>
+        <tr>
+          <td>Rhythms widget</td>
+          <td>Vertical list card (~185px for 3 rows). Long-press a row to start its session.</td>
+          <td>Single-row horizontal deck capped at the <strong>top 4</strong> (quiet + most active first), ~76px tall, with direct one-tap <strong>▶</strong> launch buttons.</td>
+        </tr>
+        <tr>
+          <td>Sessions / Timer</td>
+          <td>Not mocked up yet.</td>
+          <td>Full interactive mockup: responsive preset dock (<strong>6 slots on phone, 8+ on tablet/web</strong>), preset-owned settings drawer, stepper + visual bell track, playable bell chips, and silent vs. ambiguous resume.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ==================== SECTION 4: DECISIONS ==================== -->
+<section class="band alt" id="decisions">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Build sequence &amp; remaining choices</h2>
+        <p>Starting with the Tailwind v4 upgrade first, then landing Home and Sessions on top of it.</p>
+      </div>
+    </div>
+    <div class="dec-grid">
+      <div class="dcard">
+        <h3>1. Cloud vs. 7 Stacked Strips — default &amp; toggle</h3>
+        <div class="opt"><b>Recommended:</b> Ship both behind the tiny <code>🫧 Cloud | ≡ 7 Strips</code> switch (remembered in localStorage), defaulting to whichever felt better in the mockup above — both use the exact same rolling 7-day entries fetch.</div>
+        <div class="alt-opt">Or pick one and drop the toggle if you want zero extra chrome on the card.</div>
+      </div>
+      <div class="dcard">
+        <h3>2. Row order in 7 Stacked Strips</h3>
+        <div class="opt"><b>Recommended:</b> Today on top, stepping down to 6 days ago — matches the reverse-chronological feed right underneath so your eye flows straight from today’s strip into today’s cards.</div>
+        <div class="alt-opt">Or oldest on top down to Today at the bottom if you read a week top-to-bottom like a calendar.</div>
+      </div>
+      <div class="dcard">
+        <h3>3. Rhythms deck cap (top 4)</h3>
+        <div class="opt"><b>Recommended:</b> Cap the home deck at 4 rhythms: quiet rhythms needing a nudge first, then most recently active. Link to the Rhythms tab if there are more than 4.</div>
+        <div class="alt-opt">Or show all active rhythms in the horizontal scroll deck so nothing is hidden behind a link.</div>
+      </div>
+      <div class="dcard">
+        <h3>4. Confirmed build order</h3>
+        <div class="opt"><b>Step 0:</b> Tailwind v4 upgrade (check <code>@nuxtjs/tailwindcss</code> vs. <code>@tailwindcss/vite</code>).<br><b>Step 1:</b> Home (keep logo &amp; daily <code>TimelineStrip</code>, add rolling 7-day Cloud/Strips + Top-4 Rhythm Deck + Filter Sheet + Honest Offline).<br><b>Step 2:</b> Sessions (responsive preset dock + attached preset settings + silent freeze resume).</div>
+        <div class="alt-opt">All client-side — zero DB schema migrations needed for Home or Sessions.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Ta-Da! v0.8 alternative look-and-feel mockup · Home &amp; Sessions · December 2026 · Built beside <code>design/proposals/home-v0.8.html</code>.
+  </div>
+</footer>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ==================== THEME TOGGLE ==================== */
+const themeBtn = $("themeBtn");
+themeBtn.addEventListener("click", () => {
+  const root = document.documentElement;
+  const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  root.setAttribute("data-theme", next);
+  themeBtn.textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+});
+
+/* ==================== SHARED TAB BAR ==================== */
+const TABS = [
+  ["Timeline", "M12 6v6l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"],
+  ["Ta-Da!", "M13 3 4 14h7l-1 7 9-11h-7l1-7Z"],
+  ["Moments", "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"],
+  ["Sessions", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 9l5 3-5 3V9Z"],
+  ["Tally", "M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"],
+  ["Rhythms", "M4 20V10M10 20V4M16 20v-7M22 20H2"]
+];
+function renderTabs(elId, activeIdx) {
+  $(elId).innerHTML = TABS.map((t, i) =>
+    `<button type="button" class="${i === activeIdx ? "on" : ""}" data-tab="${i}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${t[1]}"/></svg>
+      <span>${t[0]}</span>
+    </button>`
+  ).join("");
+}
+renderTabs("homeTabs", 0);
+renderTabs("sessTabs", 3);
+$("homeTabs").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b && +b.dataset.tab === 3) $("sessions-mock").scrollIntoView({ behavior: "smooth" });
+});
+$("sessTabs").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b && +b.dataset.tab === 0) $("home-mock").scrollIntoView({ behavior: "smooth" });
+});
+
+/* ==================== HOME PHONE DATA & STATE (ROLLING 7 DAYS) ==================== */
+const CAT_COLOR = {
+  Mindfulness: "#B88CF2",
+  Movement: "#3FB7A5",
+  Wins: "#FFC83D",
+  Moments: "#6BB7E8",
+  Tally: "#FF9F1C"
+};
+
+const WEEKS = [
+  {
+    label: "Dec 6 – 12",
+    subLabel: "Sun 6 – Sat 12 Dec",
+    days: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+    shortDays: ["S","M","T","W","T","F","S"],
+    dates: ["Sun 6 Dec","Mon 7 Dec","Tue 8 Dec","Wed 9 Dec","Thu 10 Dec","Fri 11 Dec","Sat 12 Dec"],
+    today: -1,
+    entries: [
+      { id:"p1", d:0, t:"08:10", em:"🧘", key:"sit", label:"Sitting", title:"Sunday sit", min:35, cat:"Mindfulness" },
+      { id:"p2", d:0, t:"14:30", em:"🚶", key:"walk", label:"Walks", title:"Heath walk", min:55, cat:"Movement" },
+      { id:"p3", d:1, t:"07:15", em:"🧘", key:"sit", label:"Sitting", title:"Morning sit", min:25, cat:"Mindfulness" },
+      { id:"p4", d:1, t:"18:10", em:"🥋", key:"taichi", label:"Tai chi", title:"Tai chi form", min:30, cat:"Movement" },
+      { id:"p5", d:2, t:"07:30", em:"🧘", key:"sit", label:"Sitting", title:"Morning sit", min:30, cat:"Mindfulness" },
+      { id:"p6", d:2, t:"16:40", em:"⚡", key:"win", label:"Wins", title:"Cleared inbox before 5", min:0, cat:"Wins" },
+      { id:"p7", d:3, t:"08:05", em:"🏃", key:"run", label:"Movement", title:"River loop run", min:40, cat:"Movement" },
+      { id:"p8", d:3, t:"22:15", em:"🪶", key:"journal", label:"Journal", title:"Notes on slowing down", min:0, cat:"Moments" },
+      { id:"p9", d:4, t:"07:20", em:"🧘", key:"sit", label:"Sitting", title:"Morning sit", min:35, cat:"Mindfulness" },
+      { id:"p10", d:4, t:"12:45", em:"🥋", key:"taichi", label:"Tai chi", title:"Park tai chi", min:25, cat:"Movement" },
+      { id:"p11", d:5, t:"17:30", em:"⚡", key:"win", label:"Wins", title:"Android release signed", min:0, cat:"Wins" },
+      { id:"p12", d:6, t:"07:45", em:"🧘", key:"sit", label:"Sitting", title:"Weekend sit", min:40, cat:"Mindfulness" },
+      { id:"p13", d:6, t:"10:15", em:"🌙", key:"dream", label:"Dreams", title:"Dream: glass observatory", min:0, cat:"Moments" }
+    ]
+  },
+  {
+    label: "Last 7 days",
+    subLabel: "Sun 13 – Sat 19 Dec",
+    days: ["Sun","Mon","Tue","Wed","Thu","Fri","Today"],
+    shortDays: ["S","M","T","W","T","F","Today"],
+    dates: ["Sun 13 Dec","Mon 14 Dec","Tue 15 Dec","Wed 16 Dec","Thu 17 Dec","Fri 18 Dec","Sat 19 Dec"],
+    today: 6,
+    entries: [
+      { id:"e0", d:0, t:"08:15", em:"🧘", key:"sit", label:"Sitting", title:"Sunday sit", min:35, cat:"Mindfulness" },
+      { id:"e0b", d:0, t:"15:00", em:"🚶", key:"walk", label:"Walks", title:"Canal walk", min:50, cat:"Movement" },
+      { id:"e1", d:1, t:"07:10", em:"🧘", key:"sit", label:"Sitting", title:"Morning sit", min:30, cat:"Mindfulness" },
+      { id:"e2", d:1, t:"12:30", em:"🥋", key:"taichi", label:"Tai chi", title:"Tai chi in the park", min:25, cat:"Movement" },
+      { id:"e3", d:1, t:"16:05", em:"⚡", key:"win", label:"Wins", title:"Fixed the bell bug", min:0, cat:"Wins" },
+      { id:"e4", d:2, t:"06:50", em:"🌙", key:"dream", label:"Dreams", title:"Dream: the flooded library", min:0, cat:"Moments" },
+      { id:"e5", d:2, t:"07:35", em:"🧘", key:"sit", label:"Sitting", title:"Morning sit", min:25, cat:"Mindfulness" },
+      { id:"e6", d:2, t:"13:00", em:"🚶", key:"walk", label:"Walks", title:"Lunch walk", min:45, cat:"Movement" },
+      { id:"e7", d:3, t:"06:55", em:"🧘", key:"sit", label:"Sitting", title:"Morning sit", min:40, cat:"Mindfulness" },
+      { id:"e8", d:3, t:"09:40", em:"⚡", key:"win", label:"Wins", title:"Sent the grant report", min:0, cat:"Wins" },
+      { id:"e9", d:3, t:"15:15", em:"⚡", key:"win", label:"Wins", title:"Inbox to zero", min:0, cat:"Wins" },
+      { id:"e10", d:3, t:"18:00", em:"🥋", key:"taichi", label:"Tai chi", title:"Tai chi class", min:60, cat:"Movement" },
+      { id:"e11", d:3, t:"21:00", em:"💪", key:"tally", label:"Push-ups", title:"Push-ups × 30", min:0, cat:"Tally" },
+      { id:"e12", d:4, t:"07:30", em:"🧘", key:"sit", label:"Sitting", title:"Short sit", min:20, cat:"Mindfulness" },
+      { id:"e13", d:4, t:"22:10", em:"🪶", key:"journal", label:"Journal", title:"Journal: on rest", min:0, cat:"Moments" },
+      { id:"e14", d:5, t:"08:00", em:"🏃", key:"run", label:"Movement", title:"Run by the river", min:35, cat:"Movement" },
+      { id:"e15", d:5, t:"17:20", em:"⚡", key:"win", label:"Wins", title:"Shipped v0.7.5 notes", min:0, cat:"Wins" },
+      { id:"e16", d:6, t:"06:50", em:"🌙", key:"dream", label:"Dreams", title:"Dream: a train of cats", min:0, cat:"Moments" },
+      { id:"e17", d:6, t:"08:00", em:"🧘", key:"sit", label:"Sitting", title:"Morning sit", min:34, cat:"Mindfulness", queued:true },
+      { id:"e18", d:6, t:"11:45", em:"⚡", key:"win", label:"Wins", title:"Roadmap rewritten", min:0, cat:"Wins" },
+      { id:"e19", d:6, t:"19:00", em:"💪", key:"tally", label:"Push-ups", title:"Push-ups × 20", min:0, cat:"Tally", queued:true }
+    ]
+  }
+];
+
+const RHYTHMS = [
+  { em:"🥋", name:"Tai chi", preset:"taichi", dots:[0,1,0,1,0,0,0], sub:"3 days quiet", quiet:true },
+  { em:"🧘", name:"Sitting", preset:"sit", dots:[1,1,1,1,1,0,1], sub:"Building · 6 of 7", quiet:false },
+  { em:"🏃", name:"Movement", preset:"move", dots:[1,0,1,0,0,1,0], sub:"3 of 3 this week", quiet:false },
+  { em:"✍️", name:"Writing", preset:"write", dots:[0,0,0,1,0,0,0], sub:"3 days quiet", quiet:true }
+];
+
+function timeToPct(t) {
+  const [h, m] = t.split(":").map(Number);
+  return Math.max(3, Math.min(96, ((h * 60 + m) / 1440) * 100));
+}
+function durToWidthPct(min) {
+  if (!min) return 0;
+  return Math.max(3.2, (min / 1440) * 100 * 1.45);
+}
+function renderStripItems(entries, mode, activeEntryId) {
+  const sorted = [...entries].sort((a, b) => a.t.localeCompare(b.t));
+  let lastPct = -10;
+  let bump = 0;
+  const bars = [];
+  const icons = [];
+  for (const e of sorted) {
+    const left = timeToPct(e.t);
+    if (left - lastPct < 5.5) bump = bump === 0 ? 1 : (bump === 1 ? -1 : 0);
+    else bump = 0;
+    lastPct = left;
+    const col = CAT_COLOR[e.cat] || "#B88CF2";
+    if (e.min > 0) {
+      const w = durToWidthPct(e.min);
+      bars.push(`<span class="tbar" style="left:${left}%;width:${w}%;background:${col}"></span>`);
+    }
+    const yOff = bump * 3;
+    const xOff = bump * 1.1;
+    const isAct = activeEntryId === e.id || (mode === "week" && selKey === e.key);
+    const attr = mode === "week" ? `data-strip-key="${e.key}"` : `data-jump-id="${e.id}"`;
+    icons.push(`<button type="button" class="tem${isAct ? " active" : ""}" ${attr}
+      style="left:${left + xOff}%;margin-top:${yOff}px"
+      title="${esc(e.t + " · " + e.title + (e.min ? " (" + e.min + "m)" : ""))}">${e.em}</button>`);
+  }
+  return bars.join("") + icons.join("");
+}
+
+const CLOUD_SLOTS = [
+  { x: 50, y: 48 },
+  { x: 25, y: 38 },
+  { x: 76, y: 42 },
+  { x: 34, y: 74 },
+  { x: 68, y: 75 },
+  { x: 14, y: 66 },
+  { x: 87, y: 68 },
+  { x: 40, y: 20 },
+  { x: 64, y: 20 }
+];
+const HALO_BY_CAT = {
+  Mindfulness: "var(--lilacbg)",
+  Movement: "var(--tealbg)",
+  Wins: "var(--goldbg)",
+  Moments: "var(--skybg)",
+  Tally: "var(--amberbg)"
+};
+
+let wkIdx = 1;
+let glanceView = "cloud"; // "cloud" | "strips"
+let selKey = null;
+let selDay = null;
+let hiEntryId = null;
+let selCats = new Set();
+let searchText = "";
+let isOffline = false;
+
+function renderHome() {
+  const wk = WEEKS[wkIdx];
+  $("wkLabel").textContent = wk.label;
+  $("wkPrev").disabled = wkIdx === 0;
+  $("wkNext").disabled = wkIdx === WEEKS.length - 1;
+
+  // Toggle view mode (Cloud vs 7 Stacked Strips)
+  $("cloudView").style.display = glanceView === "cloud" ? "block" : "none";
+  $("stripsView").style.display = glanceView === "strips" ? "block" : "none";
+  [...$("glanceSeg").children].forEach(b => b.classList.toggle("on", b.dataset.view === glanceView));
+  $("simViewCloud").classList.toggle("on", glanceView === "cloud");
+  $("simViewStrips").classList.toggle("on", glanceView === "strips");
+
+  // Group entries by activity key for the organic Tidepool cloud
+  const groups = new Map();
+  for (const e of wk.entries) {
+    if (!groups.has(e.key)) groups.set(e.key, { key:e.key, em:e.em, label:e.label, cat:e.cat, count:0, mins:0 });
+    const g = groups.get(e.key);
+    g.count += 1;
+    g.mins += e.min || 14;
+  }
+  const sorted = [...groups.values()].sort((a, b) => b.mins - a.mins).slice(0, CLOUD_SLOTS.length);
+  const maxScore = Math.max(...sorted.map(g => g.mins), 30);
+
+  $("cloudStage").innerHTML = sorted.map((g, i) => {
+    const pos = CLOUD_SLOTS[i];
+    const ratio = g.mins / maxScore;
+    const px = Math.round(24 + ratio * 24);
+    const box = px + 18;
+    const isSel = selKey === g.key;
+    const isDim = selKey && !isSel;
+    return `<button type="button" class="orb${isSel ? " sel" : ""}${isDim ? " dim" : ""}" data-key="${g.key}"
+      style="left:${pos.x}%;top:${pos.y}%;width:${box}px;height:${box}px;--halo:${HALO_BY_CAT[g.cat] || "var(--lilacbg)"}"
+      aria-label="${esc(g.label)}: ${g.count} this week">
+      <span style="font-size:${px}px">${g.em}</span>
+      <i class="cnt">${g.count}</i>
+    </button>`;
+  }).join("");
+
+  if (selKey) {
+    const g = groups.get(selKey);
+    $("cloudTag").textContent = g ? `${g.em} ${g.label}` : "Filtered";
+    $("cloudMeta").textContent = g ? `${g.count} ${g.count === 1 ? "entry" : "entries"}` : "";
+  } else {
+    $("cloudTag").textContent = wk.subLabel;
+    $("cloudMeta").textContent = `${wk.entries.length} moments`;
+  }
+
+  // Slim rolling 7-day cadence rail
+  $("dayRail").innerHTML = wk.shortDays.map((lbl, i) => {
+    const es = wk.entries.filter(e => e.d === i);
+    const dots = es.slice(0, 4).map(e => {
+      const cls = e.cat === "Wins" ? "w" : e.cat === "Mindfulness" ? "m" : "";
+      return `<i class="${cls}"></i>`;
+    }).join("");
+    return `<button type="button" class="day-pip${i === wk.today ? " today" : ""}${selDay === i ? " sel" : ""}" data-d="${i}">
+      <span class="pip-dots">${dots}</span>
+      <span>${lbl}</span>
+    </button>`;
+  }).join("");
+
+  // Mode B: 7 Stacked TimelineStrip rows (Today on top down to 6 days ago)
+  const dayIndices = [6, 5, 4, 3, 2, 1, 0];
+  $("stripsStage").innerHTML = `
+    <div class="strips-axis">
+      <span></span>
+      <div class="strips-ticks">
+        <span style="left:25%">6a</span>
+        <span style="left:50%">12p</span>
+        <span style="left:75%">6p</span>
+      </div>
+    </div>
+  ` + dayIndices.map(i => {
+    const es = wk.entries.filter(e => e.d === i);
+    return `
+      <div class="srow${i === wk.today ? " today" : ""}${selDay === i ? " sel" : ""}" data-srow="${i}">
+        <span class="srow-lbl">${wk.days[i]}</span>
+        <div class="srow-track">
+          <div class="srow-guides"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
+          ${renderStripItems(es, "week", null)}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  // Horizontal Actionable Rhythm Deck (capped at top 4)
+  $("rDeck").innerHTML = RHYTHMS.slice(0, 4).map(r => `
+    <div class="rcard${r.quiet ? " quiet" : ""}">
+      <div class="rc-top">
+        <div class="rc-id"><span class="em">${r.em}</span><span class="nm">${esc(r.name)}</span></div>
+        <button type="button" class="rc-go" data-launch="${r.preset}" title="Start ${esc(r.name)} session" aria-label="Start ${esc(r.name)}">▶</button>
+      </div>
+      <div class="rc-chain" aria-hidden="true">${r.dots.map(v => `<i class="${v > 0 ? "on" : (r.quiet ? "q" : "")}"></i>`).join("")}</div>
+      <div class="rc-sub">${esc(r.sub)}</div>
+    </div>
+  `).join("");
+
+  // Offline elements
+  $("offPill").classList.toggle("on", isOffline);
+  $("offBanner").classList.toggle("on", isOffline);
+
+  // Filter timeline
+  const q = searchText.trim().toLowerCase();
+  const list = wk.entries.filter(e =>
+    (selKey === null || e.key === selKey) &&
+    (selDay === null || e.d === selDay) &&
+    (!selCats.size || selCats.has(e.cat)) &&
+    (!q || e.title.toLowerCase().includes(q) || e.label.toLowerCase().includes(q))
+  );
+  const days = [...new Set(list.map(e => e.d))].sort((a, b) => b - a);
+  $("homeTl").innerHTML = days.length ? days.map(d => {
+    const head = d === wk.today ? "Today" : d === wk.today - 1 ? "Yesterday" : wk.dates[d];
+    const dayEntries = list.filter(e => e.d === d).sort((a, b) => b.t.localeCompare(a.t));
+    const stripHtml = `
+      <div class="day-strip" aria-label="Daily timeline for ${head}">
+        ${renderStripItems(dayEntries, "day", hiEntryId)}
+      </div>
+      <div class="day-strip-ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+    `;
+    const items = dayEntries.map(e => `
+      <div class="en${hiEntryId === e.id ? " hi" : ""}" id="entry-${e.id}">
+        <span class="e">${e.em}</span>
+        <div>
+          <div class="n">${esc(e.title)}</div>
+          <div class="tm">${e.t}${isOffline && e.queued ? `<span class="qtag">⏳ queued</span>` : ""}</div>
+        </div>
+        <span class="d">${e.min ? e.min + "m" : ""}</span>
+      </div>
+    `).join("");
+    return `<h4>${head}<span>${dayEntries.length} ${dayEntries.length === 1 ? "entry" : "entries"}</span></h4>${stripHtml}${items}`;
+  }).join("") : `<h4>No matching entries</h4>`;
+
+  // Active filter indicator
+  const hasFilter = selKey !== null || selDay !== null || selCats.size > 0 || !!q;
+  $("homeFchip").classList.toggle("on", hasFilter);
+  $("homeFilterBtn").classList.toggle("on", hasFilter);
+  const parts = [];
+  if (selKey) parts.push(groups.get(selKey)?.label || selKey);
+  if (selDay !== null) parts.push(wk.dates[selDay]);
+  if (selCats.size) parts.push([...selCats].join(", "));
+  if (q) parts.push(`“${q}”`);
+  $("homeFclear").textContent = parts.join(" · ") + "  ×";
+}
+
+// Home interactions
+function setGlanceView(v) { glanceView = v; renderHome(); }
+$("glanceSeg").addEventListener("click", e => {
+  const b = e.target.closest("[data-view]");
+  if (b) setGlanceView(b.dataset.view);
+});
+$("simViewCloud").addEventListener("click", () => setGlanceView("cloud"));
+$("simViewStrips").addEventListener("click", () => setGlanceView("strips"));
+$("stripsStage").addEventListener("click", e => {
+  const emBtn = e.target.closest("[data-strip-key]");
+  if (emBtn) {
+    e.stopPropagation();
+    selKey = selKey === emBtn.dataset.stripKey ? null : emBtn.dataset.stripKey;
+    renderHome();
+    return;
+  }
+  const row = e.target.closest("[data-srow]");
+  if (row) {
+    const d = +row.dataset.srow;
+    selDay = selDay === d ? null : d;
+    renderHome();
+  }
+});
+$("homeTl").addEventListener("click", e => {
+  const jump = e.target.closest("[data-jump-id]");
+  if (!jump) return;
+  hiEntryId = hiEntryId === jump.dataset.jumpId ? null : jump.dataset.jumpId;
+  renderHome();
+  if (hiEntryId) {
+    const card = $("entry-" + hiEntryId);
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+});
+$("wkPrev").addEventListener("click", () => { if (wkIdx > 0) { wkIdx--; selKey = null; selDay = null; renderHome(); } });
+$("wkNext").addEventListener("click", () => { if (wkIdx < WEEKS.length - 1) { wkIdx++; selKey = null; selDay = null; renderHome(); } });
+$("cloudStage").addEventListener("click", e => {
+  const b = e.target.closest(".orb");
+  if (!b) return;
+  selKey = selKey === b.dataset.key ? null : b.dataset.key;
+  renderHome();
+});
+$("dayRail").addEventListener("click", e => {
+  const b = e.target.closest(".day-pip");
+  if (!b || b.disabled) return;
+  const d = +b.dataset.d;
+  selDay = selDay === d ? null : d;
+  renderHome();
+});
+$("rDeck").addEventListener("click", e => {
+  const b = e.target.closest("[data-launch]");
+  if (!b) return;
+  selectPreset(b.dataset.launch);
+  $("sessions-mock").scrollIntoView({ behavior: "smooth" });
+});
+function clearHomeFilters() {
+  selKey = null; selDay = null; hiEntryId = null; selCats.clear(); searchText = "";
+  $("homeSearch").value = "";
+  $("homeCatChips").querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+  renderHome();
+}
+$("homeFclear").addEventListener("click", clearHomeFilters);
+$("simResetHomeBtn").addEventListener("click", clearHomeFilters);
+$("simOfflineBtn").addEventListener("click", () => {
+  isOffline = !isOffline;
+  $("simOfflineBtn").classList.toggle("on", isOffline);
+  renderHome();
+});
+
+// Home filter sheet
+const HOME_CATS = [
+  ["🧘","Mindfulness"],["🏃","Movement"],["⚡","Wins"],["✨","Moments"],["💪","Tally"]
+];
+$("homeCatChips").innerHTML = HOME_CATS.map(c =>
+  `<button type="button" class="chip" data-c="${c[1]}">${c[0]} ${c[1]}</button>`
+).join("");
+function toggleHomeSheet(open) {
+  $("homeSheet").classList.toggle("on", open);
+  $("homeScrim").classList.toggle("on", open);
+}
+$("homeFilterBtn").addEventListener("click", () => toggleHomeSheet(true));
+$("homeScrim").addEventListener("click", () => toggleHomeSheet(false));
+$("homeSearch").addEventListener("input", e => { searchText = e.target.value; renderHome(); });
+$("homeZoom").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  [...$("homeZoom").children].forEach(x => x.classList.toggle("on", x === b));
+});
+$("homeCatChips").addEventListener("click", e => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  const c = b.dataset.c;
+  selCats.has(c) ? selCats.delete(c) : selCats.add(c);
+  b.classList.toggle("on");
+  renderHome();
+});
+
+/* ==================== WEB AUDIO BELL PREVIEW ==================== */
+let audioCtx = null;
+function playBellTone(kind) {
+  if (kind === "silence") return;
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const profiles = {
+      bell:   { freqs:[528, 1056, 1588], gain:0.16, dur:1.6 },
+      chime:  { freqs:[880, 1320, 1760], gain:0.12, dur:1.2 },
+      gong:   { freqs:[146, 220, 293, 415], gain:0.20, dur:2.4 },
+      cymbal: { freqs:[1240, 1690, 2310], gain:0.10, dur:1.4 }
+    };
+    const p = profiles[kind] || profiles.bell;
+    p.freqs.forEach((f, idx) => {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = idx === 0 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(f, now);
+      const amp = p.gain / (idx + 1);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(amp, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
+      osc.connect(g);
+      g.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + p.dur + 0.05);
+    });
+  } catch { /* ignore if blocked */ }
+}
+
+/* ==================== SESSIONS PHONE DATA & STATE ==================== */
+const CATEGORIES = [
+  { slug:"mindfulness", em:"🧘", label:"Mindfulness", color:"#B88CF2", subs:[
+    { slug:"sitting", em:"🧘", label:"Sitting" },
+    { slug:"breathing", em:"🫁", label:"Breathing" },
+    { slug:"walking", em:"🚶", label:"Walking" },
+    { slug:"body_scan", em:"🫀", label:"Body scan" },
+    { slug:"portal", em:"🌀", label:"Portal" }
+  ]},
+  { slug:"movement", em:"🏃", label:"Movement", color:"#3FB7A5", subs:[
+    { slug:"tai_chi", em:"🥋", label:"Tai Chi" },
+    { slug:"running", em:"🏃", label:"Running" },
+    { slug:"yoga", em:"🧘‍♀️", label:"Yoga" },
+    { slug:"strength", em:"💪", label:"Strength" }
+  ]},
+  { slug:"creative", em:"🎨", label:"Creative", color:"#FFC83D", subs:[
+    { slug:"writing", em:"✍️", label:"Writing" },
+    { slug:"piano", em:"🎹", label:"Piano" },
+    { slug:"art", em:"🎨", label:"Art" }
+  ]},
+  { slug:"learning", em:"📚", label:"Learning", color:"#6BB7E8", subs:[
+    { slug:"reading", em:"📖", label:"Reading" },
+    { slug:"language", em:"🗣️", label:"Language" }
+  ]}
+];
+
+const BELLS = [
+  { id:"bell", em:"🔔", label:"Bell" },
+  { id:"chime", em:"🎐", label:"Chime" },
+  { id:"gong", em:"🪘", label:"Gong" },
+  { id:"cymbal", em:"✨", label:"Cymbal" },
+  { id:"silence", em:"🔕", label:"Silent" }
+];
+
+const PRESETS = [
+  { id:"sit", short:"Sit", name:"Morning Sit", cat:"mindfulness", sub:"sitting", em:"🧘", mode:"unlimited", dur:10, blocks:[10], bell:"gong", warmup:10, mood:false, refl:true, pinned:true },
+  { id:"taichi", short:"Tai Chi", name:"Tai Chi", cat:"movement", sub:"tai_chi", em:"🥋", mode:"fixed", dur:20, blocks:[5,20], bell:"chime", warmup:5, mood:false, refl:false, pinned:true },
+  { id:"move", short:"Move", name:"Movement", cat:"movement", sub:"running", em:"🏃", mode:"fixed", dur:30, blocks:[10,10,10], bell:"bell", warmup:0, mood:true, refl:false, pinned:true },
+  { id:"portal", short:"Portal", name:"Portal", cat:"mindfulness", sub:"portal", em:"🌀", mode:"fixed", dur:15, blocks:[15,15], bell:"gong", warmup:20, mood:false, refl:true, pinned:true },
+  { id:"write", short:"Write", name:"Writing", cat:"creative", sub:"writing", em:"✍️", mode:"unlimited", dur:25, blocks:[25], bell:"silence", warmup:0, mood:false, refl:false, pinned:true },
+  { id:"piano", short:"Piano", name:"Piano Practice", cat:"creative", sub:"piano", em:"🎹", mode:"unlimited", dur:15, blocks:[15], bell:"cymbal", warmup:0, mood:false, refl:true, pinned:false },
+  { id:"breath", short:"Breath", name:"Box Breathing", cat:"mindfulness", sub:"breathing", em:"🫁", mode:"fixed", dur:5, blocks:[5], bell:"chime", warmup:5, mood:true, refl:false, pinned:false },
+  { id:"read", short:"Read", name:"Deep Reading", cat:"learning", sub:"reading", em:"📖", mode:"unlimited", dur:30, blocks:[30], bell:"silence", warmup:0, mood:false, refl:false, pinned:false }
+];
+
+let sessWide = false;
+let activePresetId = "sit";
+let draft = null; // working copy of selected preset
+let dirty = false;
+let activeBlockIdx = 0;
+
+// Timer runtime state
+let tState = "idle"; // idle | warmup | running | paused
+let elapsed = 0;
+let warmupLeft = 0;
+let rings = 0;
+let tickHandle = null;
+let startedAtStr = "08:00";
+
+function getCatObj(slug) { return CATEGORIES.find(c => c.slug === slug) || CATEGORIES[0]; }
+function getBellObj(id) { return BELLS.find(b => b.id === id) || BELLS[0]; }
+
+function selectPreset(id) {
+  stopTimerLoop();
+  tState = "idle"; elapsed = 0; rings = 0;
+  const p = PRESETS.find(x => x.id === id) || PRESETS[0];
+  activePresetId = p.id;
+  draft = JSON.parse(JSON.stringify(p));
+  dirty = false;
+  activeBlockIdx = 0;
+  $("resumeToast").classList.remove("on");
+  $("saveBanner").classList.remove("on");
+  setSimButtons("ready");
+  renderSessions();
+}
+
+function fmtMMSS(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function renderSessions() {
+  const cat = getCatObj(draft.cat);
+  const bell = getBellObj(draft.bell);
+
+  // 1. Responsive Preset Dock (6 slots on phone; all 8+ presets on tablet/web)
+  const shownPresets = sessWide ? PRESETS : PRESETS.filter(p => p.pinned).slice(0, 5);
+  $("presetDock").innerHTML = shownPresets.map(p => `
+    <button type="button" class="ptile${p.id === activePresetId ? " on" : ""}" data-pid="${p.id}">
+      <span class="pe">${p.em}</span>
+      <span class="pl">${esc(p.short)}</span>
+    </button>
+  `).join("") + `
+    <button type="button" class="ptile" id="morePresetsBtn">
+      <span class="pe">${sessWide ? "⚙️" : "⋯"}</span>
+      <span class="pl">${sessWide ? "Manage" : "More"}</span>
+    </button>
+  `;
+
+  // 2. Hero title & meta
+  $("presetTitle").textContent = `${draft.em} ${draft.name}`;
+  const totalFixed = draft.blocks.reduce((a, b) => a + b, 0);
+  const modeDesc = draft.mode === "unlimited"
+    ? (draft.bell === "silence" ? "Counts up · Silent" : `Counts up · ${draft.dur}m bells`)
+    : `${totalFixed}m total · ${draft.blocks.join(" + ")}m`;
+  $("presetMeta").textContent = `${cat.label} · ${modeDesc}`;
+
+  // 3. Ring appearance & progress
+  const fg = $("ringFg");
+  fg.style.stroke = cat.color;
+  const circ = 326.7;
+  let pct = 0;
+  if (tState === "warmup") {
+    pct = 1 - (warmupLeft / 3);
+  } else if (tState === "running" || tState === "paused") {
+    const unitSec = (draft.mode === "unlimited" ? draft.dur : (draft.blocks[0] || 10)) * 60;
+    pct = (elapsed % unitSec) / unitSec;
+  }
+  fg.style.strokeDashoffset = (circ * (1 - pct)).toFixed(1);
+  $("ringEmoji").textContent = draft.em;
+  $("ringTime").textContent = tState === "warmup" ? `-${warmupLeft}` : fmtMMSS(elapsed);
+  if (tState === "warmup") {
+    $("ringSub").innerHTML = `<span>settling in…</span>`;
+  } else if (tState === "running") {
+    $("ringSub").innerHTML = `<span>elapsed</span>${rings > 0 ? `<span class="bell-count">🔔 ${rings}</span>` : ""}`;
+  } else if (tState === "paused") {
+    $("ringSub").innerHTML = `<span style="color:var(--gold)">paused</span>`;
+  } else {
+    $("ringSub").innerHTML = `<span>counts up · tap ▶</span>`;
+  }
+
+  // 4. Visual Bell Track strip
+  const nodes = [];
+  if (draft.warmup > 0) nodes.push(`<span class="bt-node">⏳ ${draft.warmup}s</span>`);
+  if (draft.mode === "unlimited") {
+    nodes.push(`<span class="bt-node accent">${bell.em} ${draft.bell === "silence" ? "Silent" : `every ${draft.dur}m`}</span>`);
+    nodes.push(`<span class="bt-node">∞</span>`);
+  } else {
+    draft.blocks.forEach((m, i) => {
+      const isLast = i === draft.blocks.length - 1;
+      nodes.push(`<span class="bt-node${isLast ? " accent" : ""}">${m}m ${bell.em}</span>`);
+    });
+  }
+  $("bellTrack").innerHTML = nodes.join(`<span class="bt-arrow">→</span>`);
+
+  // 5. Controls
+  if (tState === "idle") {
+    $("tControls").innerHTML = `
+      <button type="button" class="btn-start" id="btnPlay" aria-label="Start session">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+    `;
+  } else {
+    $("tControls").innerHTML = `
+      <button type="button" class="btn-sec" id="btnPause" aria-label="${tState === "paused" ? "Resume" : "Pause"}">
+        ${tState === "paused"
+          ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`
+          : `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`}
+      </button>
+      <button type="button" class="btn-start" id="btnFinish" aria-label="Finish and save">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+      </button>
+      <button type="button" class="btn-sec" id="btnReset" aria-label="Reset">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    `;
+  }
+
+  // 6. Attached Preset Settings Drawer
+  $("recipeTitle").textContent = `${draft.name} settings`;
+  const wuStr = draft.warmup ? `${draft.warmup}s warm-up` : "No warm-up";
+  const cadStr = draft.mode === "unlimited" ? `${draft.dur}m ${bell.em} ∞` : `${draft.blocks.join("+")}m ${bell.em}`;
+  $("recipeSum").textContent = `${wuStr} · ${cadStr} · ${bell.label}`;
+
+  const subObj = cat.subs.find(s => s.slug === draft.sub) || cat.subs[0];
+  $("catReadout").textContent = `${cat.label} · ${subObj.label}`;
+  $("sCatChips").innerHTML = CATEGORIES.map(c =>
+    `<button type="button" class="chip${c.slug === draft.cat ? " on" : ""}" data-scat="${c.slug}">${c.em} ${c.label}</button>`
+  ).join("");
+  $("sSubChips").innerHTML = cat.subs.map(s =>
+    `<button type="button" class="chip${s.slug === draft.sub ? " on" : ""}" data-ssub="${s.slug}">${s.em} ${s.label}</button>`
+  ).join("");
+
+  // Cadence UI
+  [...$("cadenceSeg").children].forEach(b => b.classList.toggle("on", b.dataset.m === draft.mode));
+  const curDur = draft.mode === "unlimited" ? draft.dur : (draft.blocks[activeBlockIdx] || 10);
+  $("durReadout").textContent = `${curDur} min`;
+  $("durHint").textContent = draft.mode === "unlimited"
+    ? (draft.bell === "silence" ? "no interval bells" : `bell repeats every ${curDur} min`)
+    : `block ${activeBlockIdx + 1} of ${draft.blocks.length} (${totalFixed}m total)`;
+
+  const quickMins = [5, 10, 15, 20, 30, 45];
+  $("durChips").innerHTML = quickMins.map(m =>
+    `<button type="button" class="chip${curDur === m ? " on" : ""}" data-min="${m}">${m}m</button>`
+  ).join("");
+
+  $("blocksWrap").style.display = draft.mode === "fixed" ? "block" : "none";
+  if (draft.mode === "fixed") {
+    $("blocksRow").innerHTML = draft.blocks.map((m, i) =>
+      `<button type="button" class="blk${i === activeBlockIdx ? " on" : ""}" data-bidx="${i}">${i + 1}. ${m}m ${bell.em}${draft.blocks.length > 1 ? ` <span data-bdel="${i}" style="opacity:.6;margin-left:2px">×</span>` : ""}</button>`
+    ).join("") + `<button type="button" class="blk-add" id="addBlockBtn">+ Block</button>`;
+  }
+
+  // Bell chips
+  $("bellChips").innerHTML = BELLS.map(b =>
+    `<button type="button" class="sound-chip${b.id === draft.bell ? " on" : ""}" data-bell="${b.id}">${b.em} ${b.label}</button>`
+  ).join("");
+
+  // Warmup seg
+  [...$("warmupSeg").children].forEach(b => b.classList.toggle("on", +b.dataset.w === draft.warmup));
+
+  // After-session chips
+  $("afterChips").innerHTML = `
+    <button type="button" class="chip${draft.mood ? " on" : ""}" data-after="mood">🙂 Mood check</button>
+    <button type="button" class="chip${draft.refl ? " on" : ""}" data-after="refl">🪶 Reflection</button>
+    <button type="button" class="chip" data-after="link">🔗 Practice link</button>
+  `;
+
+  // Ownership footer
+  if (dirty) {
+    $("ownStatus").textContent = "Unsaved tweak";
+    $("ownActs").innerHTML = `
+      <button type="button" class="own-btn prim" id="updatePresetBtn">Update “${esc(draft.short)}”</button>
+      <button type="button" class="own-btn" id="saveNewBtn">Save new</button>
+    `;
+  } else {
+    $("ownStatus").textContent = `Editing “${draft.name}”`;
+    $("ownActs").innerHTML = `<span style="color:var(--teal);font-weight:600">✓ Saved</span>`;
+  }
+}
+
+/* Timer loop */
+function stopTimerLoop() {
+  if (tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+}
+function startSessionFlow() {
+  stopTimerLoop();
+  $("recipeBox").classList.remove("open");
+  $("recipeToggle").setAttribute("aria-expanded", "false");
+  $("saveBanner").classList.remove("on");
+  const now = new Date();
+  startedAtStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  if (draft.warmup > 0) {
+    tState = "warmup";
+    warmupLeft = 3; // shortened to 3s for interactive demo
+    renderSessions();
+    tickHandle = setInterval(() => {
+      if (tState === "warmup") {
+        warmupLeft--;
+        if (warmupLeft <= 0) {
+          tState = "running";
+          elapsed = 0;
+          playBellTone(draft.bell);
+        }
+        renderSessions();
+      } else if (tState === "running") {
+        elapsed++;
+        renderSessions();
+      }
+    }, 1000);
+  } else {
+    tState = "running";
+    elapsed = 0;
+    playBellTone(draft.bell);
+    renderSessions();
+    tickHandle = setInterval(() => {
+      if (tState === "running") { elapsed++; renderSessions(); }
+    }, 1000);
+  }
+}
+function finishSession(displayMinOverride, startOverride) {
+  stopTimerLoop();
+  const mins = displayMinOverride ?? Math.max(1, Math.round(elapsed / 60));
+  const at = startOverride ?? startedAtStr;
+  tState = "idle";
+  elapsed = 0;
+  $("resumeToast").classList.remove("on");
+  $("saveBannerText").innerHTML = `<b>Saved ${draft.em} ${esc(draft.name)} (${mins}m)</b> · placed on timeline at <b>${at}</b>`;
+  $("saveBanner").classList.add("on");
+  renderSessions();
+}
+
+// Sessions event delegation
+$("presetDock").addEventListener("click", e => {
+  const more = e.target.closest("#morePresetsBtn");
+  if (more) { openMoreSheet(true); return; }
+  const tile = e.target.closest("[data-pid]");
+  if (tile) selectPreset(tile.dataset.pid);
+});
+$("tControls").addEventListener("click", e => {
+  if (e.target.closest("#btnPlay")) { startSessionFlow(); return; }
+  if (e.target.closest("#btnPause")) {
+    if (tState === "running") { tState = "paused"; }
+    else if (tState === "paused") {
+      tState = "running";
+      if (!tickHandle) tickHandle = setInterval(() => { if (tState === "running") { elapsed++; renderSessions(); } }, 1000);
+    }
+    renderSessions();
+    return;
+  }
+  if (e.target.closest("#btnFinish")) { finishSession(); return; }
+  if (e.target.closest("#btnReset")) { stopTimerLoop(); tState = "idle"; elapsed = 0; renderSessions(); }
+});
+$("saveDismiss").addEventListener("click", () => $("saveBanner").classList.remove("on"));
+$("resumeFinishBtn").addEventListener("click", () => finishSession(34, "08:00"));
+
+$("recipeToggle").addEventListener("click", () => {
+  const open = $("recipeBox").classList.toggle("open");
+  $("recipeToggle").setAttribute("aria-expanded", String(open));
+});
+
+$("sCatChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-scat]");
+  if (!b) return;
+  const cat = getCatObj(b.dataset.scat);
+  draft.cat = cat.slug;
+  draft.sub = cat.subs[0].slug;
+  draft.em = cat.subs[0].em;
+  dirty = true;
+  renderSessions();
+});
+$("sSubChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-ssub]");
+  if (!b) return;
+  const cat = getCatObj(draft.cat);
+  const sub = cat.subs.find(s => s.slug === b.dataset.ssub);
+  if (sub) { draft.sub = sub.slug; draft.em = sub.em; dirty = true; renderSessions(); }
+});
+$("cadenceSeg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  draft.mode = b.dataset.m;
+  if (draft.mode === "fixed" && draft.blocks.length === 0) draft.blocks = [draft.dur];
+  activeBlockIdx = 0;
+  dirty = true;
+  renderSessions();
+});
+function adjustDur(delta) {
+  if (draft.mode === "unlimited") {
+    draft.dur = Math.max(1, Math.min(120, draft.dur + delta));
+  } else {
+    draft.blocks[activeBlockIdx] = Math.max(1, Math.min(120, (draft.blocks[activeBlockIdx] || 10) + delta));
+  }
+  dirty = true;
+  renderSessions();
+}
+$("durMinus").addEventListener("click", () => adjustDur(-5));
+$("durPlus").addEventListener("click", () => adjustDur(5));
+$("durChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-min]");
+  if (!b) return;
+  const m = +b.dataset.min;
+  if (draft.mode === "unlimited") draft.dur = m;
+  else draft.blocks[activeBlockIdx] = m;
+  dirty = true;
+  renderSessions();
+});
+$("blocksRow").addEventListener("click", e => {
+  const del = e.target.closest("[data-bdel]");
+  if (del) {
+    draft.blocks.splice(+del.dataset.bdel, 1);
+    activeBlockIdx = Math.min(activeBlockIdx, draft.blocks.length - 1);
+    dirty = true;
+    renderSessions();
+    return;
+  }
+  if (e.target.closest("#addBlockBtn")) {
+    draft.blocks.push(10);
+    activeBlockIdx = draft.blocks.length - 1;
+    dirty = true;
+    renderSessions();
+    return;
+  }
+  const blk = e.target.closest("[data-bidx]");
+  if (blk) { activeBlockIdx = +blk.dataset.bidx; renderSessions(); }
+});
+$("bellChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-bell]");
+  if (!b) return;
+  draft.bell = b.dataset.bell;
+  dirty = true;
+  playBellTone(draft.bell);
+  renderSessions();
+  const updated = $("bellChips").querySelector(`[data-bell="${draft.bell}"]`);
+  if (updated) {
+    updated.classList.add("ring");
+    setTimeout(() => updated.classList.remove("ring"), 450);
+  }
+});
+$("warmupSeg").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  draft.warmup = +b.dataset.w;
+  dirty = true;
+  renderSessions();
+});
+$("afterChips").addEventListener("click", e => {
+  const b = e.target.closest("[data-after]");
+  if (!b) return;
+  if (b.dataset.after === "mood") draft.mood = !draft.mood;
+  if (b.dataset.after === "refl") draft.refl = !draft.refl;
+  dirty = true;
+  renderSessions();
+});
+$("ownActs").addEventListener("click", e => {
+  if (e.target.closest("#updatePresetBtn")) {
+    const idx = PRESETS.findIndex(p => p.id === activePresetId);
+    if (idx !== -1) PRESETS[idx] = JSON.parse(JSON.stringify(draft));
+    dirty = false;
+    renderSessions();
+  } else if (e.target.closest("#saveNewBtn")) {
+    dirty = false;
+    renderSessions();
+  }
+});
+
+/* More Presets Sheet */
+function openMoreSheet(open) {
+  if (open) {
+    $("allPresetsList").innerHTML = PRESETS.map(p => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:14px;background:var(--bg);border:1px solid ${p.id === activePresetId ? "var(--gold)" : "var(--line)"}">
+        <button type="button" data-pick="${p.id}" style="border:0;background:transparent;display:flex;align-items:center;gap:9px;text-align:left;cursor:pointer;flex:1">
+          <span style="font-size:22px">${p.em}</span>
+          <div>
+            <div style="font-weight:700;font-size:13px">${esc(p.name)}</div>
+            <div style="font-size:11px;color:var(--mut)">${p.mode === "unlimited" ? `Unlimited · ${p.dur}m bells` : `${p.blocks.join("+")}m fixed`}</div>
+          </div>
+        </button>
+        <button type="button" data-pin="${p.id}" style="border:0;background:transparent;font-size:16px;cursor:pointer;color:${p.pinned ? "var(--gold)" : "var(--mut)"}" title="Pin to top dock">${p.pinned ? "★" : "☆"}</button>
+      </div>
+    `).join("");
+  }
+  $("moreSheet").classList.toggle("on", open);
+  $("moreScrim").classList.toggle("on", open);
+}
+$("moreScrim").addEventListener("click", () => openMoreSheet(false));
+$("allPresetsList").addEventListener("click", e => {
+  const pick = e.target.closest("[data-pick]");
+  if (pick) { selectPreset(pick.dataset.pick); openMoreSheet(false); return; }
+  const pin = e.target.closest("[data-pin]");
+  if (pin) {
+    const p = PRESETS.find(x => x.id === pin.dataset.pin);
+    if (p) { p.pinned = !p.pinned; openMoreSheet(true); renderSessions(); }
+  }
+});
+
+/* Recovery State Simulators */
+function toggleRecSheet(open) {
+  $("recSheet").classList.toggle("on", open);
+  $("recScrim").classList.toggle("on", open);
+}
+$("recScrim").addEventListener("click", () => toggleRecSheet(false));
+$("recSaveBtn").addEventListener("click", () => { toggleRecSheet(false); finishSession(34, "08:00"); setSimButtons("ready"); });
+$("recKeepBtn").addEventListener("click", () => {
+  toggleRecSheet(false);
+  tState = "running"; elapsed = 3 * 3600 + 12 * 60; rings = 19;
+  stopTimerLoop();
+  tickHandle = setInterval(() => { if (tState === "running") { elapsed++; renderSessions(); } }, 1000);
+  renderSessions();
+});
+$("recDropBtn").addEventListener("click", () => { toggleRecSheet(false); selectPreset(activePresetId); });
+
+function setSimButtons(which) {
+  $("simModeReady").classList.toggle("on", which === "ready");
+  $("simModeSilent").classList.toggle("on", which === "silent");
+  $("simModeAmbig").classList.toggle("on", which === "ambig");
+}
+$("simModeReady").addEventListener("click", () => { toggleRecSheet(false); selectPreset(activePresetId); });
+$("simModeSilent").addEventListener("click", () => {
+  toggleRecSheet(false);
+  selectPreset("sit");
+  tState = "running";
+  elapsed = 34 * 60 + 12;
+  rings = 3;
+  startedAtStr = "08:00";
+  $("resumeToast").classList.add("on");
+  setSimButtons("silent");
+  renderSessions();
+  tickHandle = setInterval(() => { if (tState === "running") { elapsed++; renderSessions(); } }, 1000);
+});
+$("simModeAmbig").addEventListener("click", () => {
+  selectPreset("sit");
+  setSimButtons("ambig");
+  toggleRecSheet(true);
+});
+
+addEventListener("keydown", e => {
+  if (e.key === "Escape") { toggleHomeSheet(false); openMoreSheet(false); toggleRecSheet(false); }
+});
+
+function setSessViewport(wide) {
+  sessWide = wide;
+  $("sessPhone").classList.toggle("wide", wide);
+  $("sessStageGrid").classList.toggle("wide-sess", wide);
+  $("simSessPhone").classList.toggle("on", !wide);
+  $("simSessWide").classList.toggle("on", wide);
+  if (wide) {
+    $("recipeBox").classList.add("open");
+    $("recipeToggle").setAttribute("aria-expanded", "true");
+  }
+  renderSessions();
+}
+$("simSessPhone").addEventListener("click", () => setSessViewport(false));
+$("simSessWide").addEventListener("click", () => setSessViewport(true));
+
+/* Boot */
+renderHome();
+selectPreset("sit");
+}
+</script>
+</body>
+</html>

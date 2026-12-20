@@ -1,51 +1,93 @@
 # Ta-Da! Roadmap
 
-What's coming next. For what shipped, see [CHANGELOG.md](../CHANGELOG.md) and the individual release notes.
+What's coming next. For what shipped, see [CHANGELOG.md](CHANGELOG.md) and the individual release notes.
 
-**Current:** v0.6.1 web (March 2026) | **In progress:** v0.7.x — Native Android (v0.7.5), pending Google Play closed testing
-
----
-
-## Now — v0.7.0: Native Android + PWA Hardening
-
-**Why now:** Session bells don't fire reliably when the phone is locked or the app is backgrounded. This is the UX blocker for any marketing push, and the gap that separates Ta-Da! from Insight Timer / Calm on the meditation flow.
-
-**Two halves, sharing most of the codebase:**
-
-1. **PWA hardening** — service-worker-scheduled bell notifications, recovery UX on visibility change, screen-off mode toggle. Benefits all users immediately.
-2. **Capacitor Android** — wraps the existing Nuxt frontend; adds local notifications + foreground service for sessions; ships to Google Play and F-Droid.
-
-**Status (Nov 2026, v0.7.5):** Built and release-signed via CI. FCM and offline sync working. v0.7.5 fixes double/late bells (native notification + in-page audio both rang) and Android voice capture (Web Speech fought MediaRecorder for the mic; Android now records → Whisper). Next: Google Play closed testing — follow [`docs/dev/play-console-beta-guide.md`](../docs/dev/play-console-beta-guide.md).
-
-**Still open for v0.7.x:** foreground service for sessions (Phase 4.2, not built — FGS permissions removed from manifest until it is); privacy policy must name Groq + Firebase before Play review; decide whether to hide Stripe upgrade on Android (Play Billing policy).
-
-**Explicit non-goals for v0.7.0:**
-- iOS native (waiting on revenue to cover $99/yr Apple developer cost)
-- Full offline entry sync (separate problem; defer to v0.8.0+)
-- Tablet UI / Wear OS
-
-**Full plan:** [`docs/archive/plans/native-android.md`](docs/archive/plans/native-android.md) — see [`docs/dev/android-build-handover.md`](docs/dev/android-build-handover.md)
+**Current:** v0.7.5 (web + native Android, Nov 2026), used daily by one person | **Next:** v0.8.0 — new look and feel, *before* any alpha testers | **Then:** v0.9.0 — features
 
 ---
 
-## Next — v0.8.0: Features & Integrations
+## Where we are — v0.7.5
 
-Target: 2026 Q3–Q4. Theme TBD — prioritise from candidates below once v0.7.0 is in closed testing.
+Web app and release-signed Android build, both working. Bells fire reliably with the screen locked, FCM and voice capture work on Android, and there is an offline write queue: GETs fall back to an IndexedDB cache, and a failed `POST /api/entries` is queued and replayed when the network returns ("Synced N offline entries").
 
-### Candidate features (not committed)
+Six months of daily use say the plumbing is fine and the surface isn't. The home page's top half gets skipped, rhythms have quietly died because nothing on the front page mentions them, and setting up a session feels like homework. Coding models are also far better than when most of these screens were written. So the plan changed: **redesign first, then invite alpha testers**, rather than asking testers to judge screens we already mean to replace.
 
-Surfaced from the May 2026 product/positioning review. Promote into a versioned theme when prioritised.
-
-- **Random-interval pings (Reporter-style).** Opt-in mode that prompts "what are you doing?" at random intervals to surface entries you'd otherwise miss. Philosophically aligned with "noticing your life as you live it." Was blocked behind reliable notifications — now unblocked.
-- **Apple Health / Health Connect integration (minimal).** Meditation minutes, both directions. Plum Village does this; lowers friction. Unblocked since we have the native Android wrapper.
-- **Lead with Wins on the homepage.** The `/tada` voice-first wins flow is the strongest unique entry point and the one that demos the moat. Current homepage emphasises generic timer screens. UX/copy work, not a versioned theme.
-- **Sign-up → first win in <60 seconds.** Most life-logger churn happens at the empty state. Pre-seed an example win that gracefully replaces itself. Onboarding work.
-- **Full offline-first entry queue.** Today the PWA is "offline-resilient" — cached pages render, a running timer keeps ticking — but creating, editing, or syncing entries requires the network. Doing this properly means IndexedDB-backed entry queueing, background sync, optimistic-update UI, and conflict handling on reconnect. Not a quick win — schedule as its own theme.
-- **Tailwind v4 upgrade.** Deferred from v0.5.0 — @nuxtjs/tailwindcss module was not yet compatible. Revisit.
+**Parked until after v0.8.0** (were "still open for v0.7.x"): Google Play closed testing ([`docs/dev/play-console-beta-guide.md`](docs/dev/play-console-beta-guide.md)); privacy policy naming Groq + Firebase before Play review; hide the Stripe upgrade on Android (Play Billing policy); foreground service for sessions (not built; FGS permissions are out of the manifest until it is).
 
 ---
 
-## Later — v0.9.0+
+## Next — v0.8.0: Look and Feel
+
+**Goal:** every main screen fits on one phone screen, leads with what you actually tap, and uses icons and emoji instead of dropdowns and numbers. Same data model; no new entry types. One new capability, photos, because it is what would make moments joyful.
+
+### Foundations (do first — everything else is restyled on top)
+
+- **Tailwind v4 — done (Dec 2026, unreleased).** Upgraded to `tailwindcss@4.3.5` + `@tailwindcss/vite`, dropped `@nuxtjs/tailwindcss` and `tailwind.config.ts`, migrated all Ta-Da! design tokens and class-based dark mode into `app/assets/css/main.css`, and added `@reference` to Vue `<style scoped>` blocks using `@apply`.
+- **Session saved at the wrong time — fixed (Dec 2026, unreleased).** A 34-minute sit saved at 08:34 landed on the timeline at 08:34, not 08:00, because the timer sent no timestamp and the server defaulted to "now". The timer now sends the session's wall-clock start (kept through pause/resume and crash recovery). Same root cause, wider: any entry queued offline was stamped at *sync* time. `createEntry` now always stamps the time on the client.
+- **Honest offline.** The queue exists; the UI doesn't say so. Needed: a quiet, persistent "offline" indicator in the layout; pages that fail to load say "you're offline, showing what's cached" instead of going blank or spinning; edits and deletes (not just creates) either queue or say plainly that they need a connection.
+- **Better resume after a freeze.** The crash-recovery modal ("save 34 min and complete / resume / discard") works but is confusing when the app was merely backgrounded. Resume silently when the draft is recent and the session is plausibly still running; ask only when it is genuinely ambiguous.
+
+### Timeline (home)
+
+The timeline itself — including each day's interactive `TimelineStrip` — works and stays. The section above it doesn't. Interactive mockup locked in at `design/proposals/v0.8-alt-home-and-sessions.html`.
+
+- **Keep the TA-DA! logo** top-left in a lean single-row header alongside the quiet offline pill (when disconnected) and a single search/filter icon.
+- **Hide the filters.** Zoom toggle, category filter and search collapse behind that one button in the header. Default view is just the glance card, rhythms deck, and timeline.
+- **Rolling last 7 days — two live-toggleable views** (replacing the journey badge's totals):
+  - **Tidepool emoji cloud** — organic floating emoji sized by presence over the rolling last 7 days (tap an emoji to filter by practice) with a slim 7-day dot rail beneath.
+  - **7 stacked daily `TimelineStrip` rows** — reuses the existing 24h bar-and-emoji strip across the last 7 days with subtle `6a · 12p · 6p` guides so your circadian pattern reads at a glance; tap a row to filter that day or an emoji to filter that practice.
+- **Actionable rhythms deck.** One compact horizontal row (~76px) showing up to the top 4 rhythms (quiet rhythms needing a gentle nudge first, then most active), each with emoji, 7-day chain, gentle state ("3 days quiet"), and a direct one-tap ▶ launch button.
+- **Keep each day's daily `TimelineStrip`** under every date heading in the feed, interactive (tap an emoji to highlight/jump to its entry card). Ourmoji banner and onboarding card stay as self-gating extras.
+
+### Sessions
+
+Interactive mockup locked in at `design/proposals/v0.8-alt-home-and-sessions.html`.
+
+- **Responsive preset dock on top.** Large icon tiles using each preset's real category/subcategory emoji (no more identical `⏱️`): 5 pinned favourites + `More` on phone, expanding to 8+ across on tablet and desktop.
+- **Settings clearly belong to the chosen preset**: preset chosen first, its settings tucked beneath it as "<Preset> settings", collapsed by default on mobile (side-by-side on desktop), with an explicit "Update <preset> / Save new" bar when tweaked.
+- **Less homework in the settings:** category and activity as emoji chips, open-ended vs. timed blocks with a tactile stepper + visual bell-track preview, and bells as tappable sound chips with audio preview.
+
+### Tally
+
+- **Lead with your regular actions** as big tap targets (the shortcuts that exist now, made primary); typing a name or voice is the fallback.
+- **A more playful counter** — big number with tap/hold/swipe to change, instead of a form field.
+- Photos (see below).
+
+### Moments
+
+Already the nicest screen; keep it simple.
+
+- **Photos on moments.** One or a few photos attached to a single moment (a moment of journaling, not a whole journal). Then the same on tallies, and anywhere else it is cheap.
+  - Already there: an `attachments` table in the schema, an `AttachmentGallery` on the entry page, and an `AttachmentPlaceholder` ("coming soon") in the quick-entry modal.
+  - Missing: an upload endpoint, storage, thumbnails, and the picker. Keep it single-user simple: files on the existing `/data` volume (already persisted by CapRover and backed up with the DB), resized and thumbnailed on upload, served through an authenticated route. Capacitor Camera plugin on Android, `<input type="file" accept="image/*" capture>` on web. Offline: queue the photo with the entry, or say it needs a connection (decide during build).
+
+### Rhythms
+
+- **A condensed visual language** for rhythms you are building: one line or tile per rhythm (emoji + chain + seasonal state such as building / steady / resting), with the current stats moved one tap deeper. Dying rhythms shown as quiet, not as rows of empty numbers.
+- The same component feeds the home-page rhythms widget.
+
+### Settings
+
+Largely fine; light audit. Group into fewer sections, move rarely-used ones under "Advanced", check every toggle still does something. Help is fine as is.
+
+### Not in scope for v0.8.0
+
+Ourmoji (a private feature for two people; leave alone). New entry types. Anything in "Candidates" below.
+
+---
+
+## Then — v0.9.0: Features, and alpha testers
+
+Start Google Play closed testing and the parked v0.7.x items once v0.8.0 is in daily use. Candidate features, still uncommitted (honest note: none of them currently excite; re-rank after v0.8.0):
+
+- **Random-interval pings (Reporter-style).** Opt-in prompts asking "what are you doing?" at random times. Unblocked by reliable notifications.
+- **Health Connect / Apple Health (minimal).** Meditation minutes, both directions.
+- **Lead with Wins on the landing page**, and **sign-up → first win in under 60 seconds** (pre-seeded example win). Matters once there are users other than Caspar.
+- **Full offline-first sync.** Edits/deletes queued, optimistic UI, conflict handling on reconnect — the rest of what v0.8.0's "honest offline" starts.
+
+---
+
+## Later — v1.0+
 
 ### Daily Rituals (Plugin)
 
@@ -83,7 +125,7 @@ Optional "magic" layer, completely invisible to those who don't want it.
 Built on the sync provider framework (Obsidian integration already shipped):
 
 - Strava sync provider (one-way ingest of runs/rides)
-- Apple Health / Google Fit (meditation minutes) — see v0.8.0 candidate above
+- Apple Health / Google Fit (meditation minutes) — see v0.9.0 candidate above
 - Day One / journaling app sync
 - IFTTT / Zapier webhooks
 - Calendar integration (schedule ritual times)
@@ -146,4 +188,4 @@ Things we're explicitly _not_ building:
 
 ---
 
-_Last updated: June 2026_
+_Last updated: 19 December 2026_

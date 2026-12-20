@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ta-Da! home page proposal</title>
+<meta name="claude:search" content="A design proposal for the home screen of Ta-Da!, a personal practice and life-logging app, with a working phone mock-up. Tap days in a week-at-a-glance emoji picture to filter the timeline, and open a filter sheet. Dark violet and gold, with a page-by-page plan, decisions and build steps. Also: app redesign brief, UX proposal, mobile mockup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FBF6EE,#2B0F3A);--sf:light-dark(#EFE6F7,#3A1A55);--ch:light-dark(#FFF3D6,#1E0B2A);
+--ink:light-dark(#2B1A3A,#F7F4FA);--ink2:light-dark(#5C4A6F,#CBBFDA);--mut:light-dark(#76668a,#9A8BB3);
+--gold:light-dark(#9a6b00,#FFC83D);--goldf:light-dark(#E6A800,#FFC83D);--goldbg:light-dark(#FFE9A8,rgba(255,200,61,.16));
+--teal:light-dark(#1f8a7a,#3FB7A5);--line:light-dark(#e2d6ea,#4a2a66);--hero:light-dark(#2B0F3A,#1E0B2A);
+--card:light-dark(#fff,#3A1A55)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:0 0 18px}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.1;font-weight:800;letter-spacing:-.015em;margin:0 0 14px}
+h3{font-size:19px;margin:28px 0 6px}
+p{margin:0 0 14px;max-width:66ch}
+a{color:inherit}
+.small{font-size:14px;color:var(--mut)}
+/* hero */
+.hero{background:var(--hero);color:#F7F4FA}
+.hero .lead{font-size:19px;color:#E9DFF3;max-width:34em}
+.hero .ask{margin-top:22px;padding:16px 18px;border-radius:14px;background:rgba(255,200,61,.12);border:1px solid rgba(255,200,61,.35);max-width:34em}
+.hero .ask b{color:#FFC83D}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+@media(max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pill{font-size:14px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);color:#E9DFF3}
+.pill b{color:#FFC83D;font-weight:600}
+/* nav */
+.toc{display:flex;gap:6px;padding:10px max(5vw,16px);background:var(--ch);border-bottom:1px solid var(--line);overflow-x:auto}
+.toc a{flex:none;font-size:14px;text-decoration:none;padding:8px 12px;border-radius:999px;color:var(--ink2)}
+.toc a:hover,.toc a:focus-visible{background:var(--sf);color:var(--ink)}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+/* phone */
+.stage{position:relative;display:flex;justify-content:center}
+.phone{width:min(100%,370px);aspect-ratio:370/760;border-radius:46px;padding:11px;background:linear-gradient(150deg,#4b2a66,#170820);box-shadow:0 40px 80px -30px rgba(0,0,0,.7),inset 0 0 0 1.5px rgba(255,255,255,.12)}
+.scr{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:14px;line-height:1.35}
+.sb{display:flex;justify-content:space-between;padding:12px 22px 4px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.ah{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 8px}
+.ah .t{font-size:13px;color:var(--mut)}
+.ah .g{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.ib{width:40px;height:40px;border-radius:12px;border:0;background:var(--sf);color:var(--ink);display:grid;place-items:center;cursor:pointer;position:relative}
+.ib:focus-visible,.dcol:focus-visible,.chip:focus-visible,.seg button:focus-visible{outline:2px solid var(--goldf);outline-offset:2px}
+.ib .dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--goldf);display:none}
+.ib.on .dot{display:block}
+.body{flex:1;overflow-y:auto;padding:0 12px 12px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.wk{background:var(--card);border-radius:20px;padding:12px 10px 8px;box-shadow:0 1px 0 var(--line)}
+.wkh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 6px}
+.wkh b{font-size:14px}
+.wkh span{font-size:12.5px;color:var(--mut)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dcol{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:12px;padding:4px 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:132px}
+.dcol .em{display:flex;flex-wrap:wrap-reverse;justify-content:center;align-content:flex-start;gap:0 1px;line-height:1.05;flex:1;align-items:flex-end}
+.dcol .lb{font-size:11.5px;color:var(--mut);margin-top:4px}
+.dcol.today .lb{color:var(--gold);font-weight:700}
+.dcol.sel{background:var(--goldbg)}
+.dcol.fut{opacity:.4;cursor:default}
+.rh{margin-top:10px;background:var(--card);border-radius:20px;padding:6px 12px;box-shadow:0 1px 0 var(--line)}
+.rr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0}
+.rr+.rr{border-top:1px solid var(--line)}
+.rr .e{font-size:20px}
+.rr .n{font-weight:600;font-size:13.5px}
+.rr .s{font-size:12px;color:var(--mut)}
+.rr .s.nudge{color:var(--gold);font-weight:600}
+.dots{display:flex;gap:4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line);display:block}
+.dots i.f{background:var(--teal)}
+.dots i.x{background:transparent;border:1.5px dashed var(--line)}
+.fchip{display:none;margin:10px 2px 0;align-items:center;gap:8px;font-size:13px}
+.fchip.on{display:flex}
+.fchip button{border:0;background:var(--goldbg);color:var(--ink);font:inherit;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer}
+.tl h4{margin:14px 4px 6px;font-size:12.5px;color:var(--mut);font-weight:600}
+.en{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:9px 10px;margin-bottom:6px}
+.en .e{font-size:22px;text-align:center}
+.en .n{font-weight:600;font-size:13.5px}
+.en .tm{font-size:12px;color:var(--mut)}
+.en .d{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);background:var(--ch);padding:6px 4px 14px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mut)}
+.tabs div.on{color:var(--gold);font-weight:600}
+.tabs svg{width:21px;height:21px}
+.sheet{position:absolute;inset:auto 0 0 0;background:var(--card);border-radius:24px 24px 0 0;padding:10px 16px 18px;box-shadow:0 -20px 40px rgba(0,0,0,.35);transform:translateY(105%);transition:transform .25s ease;z-index:3}
+.sheet.on{transform:none}
+.scrim{position:absolute;inset:0;background:rgba(10,0,20,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:2}
+.scrim.on{opacity:1;pointer-events:auto}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet label{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 6px}
+.sheet input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:13px;padding:8px 0;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;cursor:pointer}
+.chip.on{background:var(--goldbg);border-color:var(--goldf)}
+.note{position:absolute;font-size:13px;line-height:1.3;color:#E9DFF3;max-width:150px}
+.note::before{content:"";position:absolute;top:9px;width:34px;border-top:1.5px solid rgba(255,200,61,.7)}
+.note.l{right:calc(50% + 200px);text-align:right}.note.l::before{right:-42px}
+.note.r{left:calc(50% + 200px)}.note.r::before{left:-42px}
+.note b{color:#FFC83D;display:block;font-weight:600}
+@media(max-width:1180px){.note{display:none}}
+.mark{font-size:13px;color:#B9A8CF;text-align:center;margin-top:12px}
+/* doc */
+.fate{display:grid;gap:8px;margin-top:20px}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1.3fr);gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--sf)}
+.fr .old{font-weight:600}
+.fr .old span,.fr .new span{display:block;font-weight:400;font-size:14px;color:var(--mut)}
+.fr .arr{color:var(--gold);font-weight:800;text-align:center}
+.fr.gone .new{color:var(--mut)}
+.fr.keep{background:transparent;border:1px solid var(--line)}
+@media(max-width:600px){.fr{grid-template-columns:minmax(0,1fr)}.fr .arr{text-align:left}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px);margin-top:12px}
+@media(max-width:860px){.three{grid-template-columns:minmax(0,1fr)}}
+.three section{border-top:3px solid var(--goldf);padding-top:14px}
+.three ul{padding-left:18px;margin:8px 0 0}
+.three li{margin-bottom:6px}
+.alt{background:var(--sf)}
+.dec{display:grid;gap:12px;margin-top:18px}
+.dq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;padding:16px 18px;background:var(--card);border-radius:16px;border:1px solid var(--line)}
+.dq h3{grid-column:1/-1;margin:0;font-size:17px}
+.dq .rec{border-left:3px solid var(--goldf);padding-left:12px}
+.dq .rec b{color:var(--gold)}
+.dq .or{color:var(--ink2);font-size:15px}
+@media(max-width:700px){.dq{grid-template-columns:minmax(0,1fr)}}
+.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:0}
+.steps li{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.steps li b{font-weight:700}
+.steps code{font-size:14px;background:var(--sf);padding:1px 6px;border-radius:6px}
+@media(max-width:700px){.steps li{grid-template-columns:minmax(0,1fr);gap:4px}}
+.foot{background:var(--hero);color:#CBBFDA;font-size:14px}
+@media(prefers-reduced-motion:reduce){.sheet,.scrim{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap hgrid">
+<div>
+<h1>The home page should show your week and your rhythms, then get out of the way</h1>
+<p class="lead">For v0.8: everything above the timeline is replaced by two things worth looking at, a picture of the week made of your own emoji and a strip showing how each rhythm is doing. The filters move behind one button. The timeline below stays as it is, and now starts on the first screen.</p>
+<div class="pills">
+<span class="pill"><b>Removes</b> 5 blocks above the timeline</span>
+<span class="pill"><b>Adds</b> 2 new components</span>
+<span class="pill"><b>Needs</b> no schema change</span>
+</div>
+<div class="ask"><b>What I need from you:</b> a yes or no on the direction, and your choice on the four decisions further down. Each has a recommendation, so “all recommended” is a complete answer.</div>
+</div>
+
+<div class="stage">
+<div class="note l" style="top:18%"><b>Week picture</b>Your entries as emoji, one column a day. Tap a day to jump the timeline to it.</div>
+<div class="note l" style="top:47%"><b>Rhythms strip</b>Every active rhythm in one line, with a gentle note when one goes quiet.</div>
+<div class="note r" style="top:6%"><b>Filters</b>Search, zoom and categories live behind this button. A gold dot shows when one is on.</div>
+<div class="note r" style="top:62%"><b>Timeline</b>Unchanged, just higher up the page.</div>
+
+<div class="phone" aria-label="Mock-up of the proposed Ta-Da! home screen">
+<div class="scr">
+<div class="sb"><span>19:42</span><span>●●● 82%</span></div>
+<div class="ah">
+<div><div class="t">Saturday 19 December</div><div class="g">Good evening</div></div>
+<button class="ib" id="fbtn" aria-label="Search and filters"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="dot"></span></button>
+</div>
+<div class="body" id="body">
+<div class="wk">
+<div class="wkh"><b>This week</b><span id="sum"></span></div>
+<div class="days" id="days"></div>
+</div>
+<div class="rh" id="rh"></div>
+<div class="fchip" id="fchip"><span class="small">Showing</span><button id="fclear"></button></div>
+<div class="tl" id="tl"></div>
+</div>
+<nav class="tabs" id="tabs"></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Search and filters">
+<div class="grab"></div>
+<label for="q">Search</label>
+<input id="q" type="search" placeholder="Entries, dates, “last March”">
+<label>Zoom</label>
+<div class="seg" id="seg"><button class="on">Day</button><button>Week</button><button>Month</button><button>Year</button></div>
+<label>Categories</label>
+<div class="chips" id="chips"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p class="mark wrap">The mock is live: tap a day, or the filter button. Entries are made-up examples.</p>
+</header>
+
+<nav class="toc" aria-label="Sections">
+<a href="#why">Why change it</a><a href="#what">What goes where</a><a href="#pieces">The three pieces</a><a href="#decide">Decisions</a><a href="#build">Build plan</a>
+</nav>
+
+<main>
+<section class="band" id="why">
+<div class="wrap">
+<h2>The top half of the page gets skipped, and the rhythms died because nothing mentioned them</h2>
+<p>After six months of daily use the timeline itself works. What sits above it doesn’t. On a phone you scroll past seven blocks before the first entry: a page title, the Ourmoji banner, the getting-started card, the weekly rhythms card, the journey badge (“N moments, N hours of practice” and a breakdown of figures), the zoom toggle, and either the category filter or the full search header.</p>
+<p>Most of that is either controls you rarely use, shown all the time, or totals that don’t say anything about how this week went. Meanwhile the one thing that would bring you back to a practice, how your rhythms are going, is a tab away. Out of sight, the sitting and tai chi chains quietly lapsed.</p>
+<p>The test for the new layout: on a typical phone, the week, the rhythms and the first timeline entries are all visible without scrolling.</p>
+</div>
+</section>
+
+<section class="band alt" id="what">
+<div class="wrap">
+<h2>Every current block either moves behind the filter button, merges into something new, or stays as it is</h2>
+<div class="fate" id="fate"></div>
+</div>
+</section>
+
+<section class="band" id="pieces">
+<div class="wrap">
+<h2>Three pieces: a week you can read at a glance, rhythms you can’t ignore, and filters you can find</h2>
+<div class="three">
+<section>
+<h3>Week picture</h3>
+<p>One column per day, Monday to Sunday, filled from the bottom with the emoji of that day’s entries. Timed entries scale with their length, so a 40-minute sit is bigger than a 10-minute one; wins, moments and tallies sit at a fixed small size. Today is marked in gold; days still to come are faded.</p>
+<ul>
+<li>Tap a day: the timeline jumps to it and a “Showing Thu 17 Dec ×” chip appears.</li>
+<li>One line of plain counts in the corner (“5 sits · 5 wins”), never hours.</li>
+<li>Swipe sideways for last week. Long-press for the month as a calendar of emoji.</li>
+<li>Data: the week’s entries from the existing entries API with a date range. No new endpoint.</li>
+</ul>
+</section>
+<section>
+<h3>Rhythms strip</h3>
+<p>One line per active rhythm: its emoji, its name, seven dots for the last seven days (teal where you practised), and a short state in Ta-Da’s own language, taken from what the rhythms engine already computes.</p>
+<ul>
+<li>Healthy chain: the journey stage, such as “Building · 5 of 6 days”.</li>
+<li>A daily rhythm with no entry for 3 days or more, or a weekly one behind pace: shown in gold as “3 days quiet”. An observation, never a scolding.</li>
+<li>Tap a line: open that rhythm. Long-press: start its session preset straight away.</li>
+<li>No rhythms yet: a single “Start a rhythm” line instead.</li>
+<li>Built as one component, reused by the v0.8 Rhythms page redesign.</li>
+</ul>
+</section>
+<section>
+<h3>Filters behind one button</h3>
+<p>Search, the Day/Week/Month/Year zoom and category chips move into a bottom sheet behind the button at top right. While any filter is on, the button shows a gold dot and a chip above the timeline says what is filtered, with × to clear.</p>
+<ul>
+<li>Week, Month and Year zoom open from the sheet as today, replacing the timeline.</li>
+<li>The page title goes; the tab bar already says where you are. A greeting with the date takes its place.</li>
+<li>The Ourmoji banner and getting-started card keep their own rules about when to appear, and sit above the week picture when they do.</li>
+</ul>
+</section>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="decide">
+<div class="wrap">
+<h2>Four choices to make before building, each with a recommendation</h2>
+<div class="dec" id="dec"></div>
+</div>
+</section>
+
+<section class="band" id="build">
+<div class="wrap">
+<h2>About three working sessions after the Tailwind v4 upgrade, with nothing on the server side</h2>
+<p>The home page is the first v0.8 screen because the rhythms strip is the fix for rhythms dying unnoticed. It comes after the Tailwind upgrade, so it is styled once.</p>
+<ol class="steps" id="steps"></ol>
+<p class="small" style="margin-top:18px">The time estimates are my own guesses, not measurements.</p>
+</div>
+</section>
+</main>
+
+<footer class="band foot"><div class="wrap">Ta-Da! v0.8 look-and-feel proposal · home page · December 2026. The roadmap is in <code>ROADMAP.md</code> in the tada repo.</div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dn=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const dd=[14,15,16,17,18,19,20];
+const today=5;
+// sample entries: day index, time, emoji, name, minutes (0 = untimed), kind
+const E=[
+[0,"07:10","🧘","Morning sit",30,"sit"],[0,"12:30","🥋","Tai chi, park",20,"move"],[0,"16:05","⚡","Fixed the bell bug","","win"],
+[1,"07:20","🧘","Morning sit",25,"sit"],[1,"07:02","🌙","Dream: the flooded library","","moment"],[1,"13:00","🚶","Lunch walk",45,"move"],
+[2,"06:55","🧘","Morning sit",40,"sit"],[2,"18:00","🥋","Tai chi class",60,"move"],[2,"09:40","⚡","Sent the grant report","","win"],[2,"15:15","⚡","Inbox to zero","","win"],[2,"21:00","💪","Push-ups × 30","","tally"],
+[3,"07:30","🧘","Short sit",20,"sit"],[3,"22:10","🪶","Journal: on rest","","moment"],
+[4,"08:00","🏃","Run by the river",35,"move"],[4,"17:20","⚡","Shipped v0.7.5 notes","","win"],
+[5,"08:00","🧘","Morning sit",34,"sit"],[5,"07:05","🌙","Dream: a train of cats","","moment"],[5,"11:45","⚡","Roadmap rewritten","","win"],[5,"19:00","💪","Push-ups × 20","","tally"]
+];
+const R=[
+["🧘","Sitting",[1,1,1,1,0,1,-1],"Building · 5 of 6 days",0],
+["🥋","Tai chi",[1,0,1,0,0,0,-1],"3 days quiet",1],
+["🏃","Movement",[0,1,0,0,1,0,-1],"2 of 3 this week",0]
+];
+let sel=null,cats=new Set();
+const catOf={sit:"Mindfulness",move:"Movement",win:"Wins",moment:"Moments",tally:"Tally"};
+function size(m){return m?15+Math.min(m,60)/60*15:13}
+function days(){
+$("days").innerHTML=dn.map((d,i)=>{
+const es=E.filter(e=>e[0]===i).sort((a,b)=>(b[4]||0)-(a[4]||0));
+const fut=i>today;
+return `<button class="dcol${i===today?" today":""}${sel===i?" sel":""}${fut?" fut":""}" data-i="${i}" ${fut?"disabled":""} aria-label="${d} ${dd[i]} December, ${es.length} entries"><span class="em">${es.map(e=>`<span style="font-size:${size(e[4])}px">${e[2]}</span>`).join("")}</span><span class="lb">${i===today?"Today":d}</span></button>`}).join("");
+}
+function sum(){
+const c=k=>E.filter(e=>e[5]===k).length;
+$("sum").textContent=`${c("sit")} sits · ${c("win")} wins · ${c("moment")} moments`;
+}
+function rh(){
+$("rh").innerHTML=R.map(r=>`<div class="rr"><span class="e">${r[0]}</span><div><div class="n">${esc(r[1])}</div><div class="s${r[4]?" nudge":""}">${esc(r[3])}</div></div><span class="dots" aria-hidden="true">${r[2].map(v=>`<i class="${v>0?"f":v<0?"x":""}"></i>`).join("")}</span></div>`).join("");
+}
+function tl(){
+const list=E.filter(e=>(sel===null||e[0]===sel)&&(!cats.size||cats.has(catOf[e[5]])));
+const ds=[...new Set(list.map(e=>e[0]))].sort((a,b)=>b-a);
+$("tl").innerHTML=ds.length?ds.map(d=>`<h4>${d===today?"Today":d===today-1?"Yesterday":`${dn[d]} ${dd[d]} Dec`}</h4>`+list.filter(e=>e[0]===d).sort((a,b)=>b[1].localeCompare(a[1])).map(e=>`<div class="en"><span class="e">${e[2]}</span><div><div class="n">${esc(e[3])}</div><div class="tm">${e[1]}</div></div><span class="d">${e[4]?e[4]+" min":""}</span></div>`).join("")).join(""):`<h4>Nothing here</h4>`;
+const on=sel!==null||cats.size>0;
+$("fchip").classList.toggle("on",on);
+$("fbtn").classList.toggle("on",on);
+const parts=[];if(sel!==null)parts.push(`${dn[sel]} ${dd[sel]} Dec`);if(cats.size)parts.push([...cats].join(", "));
+$("fclear").textContent=parts.join(" · ")+"  ×";
+}
+function all(){days();tl()}
+const tabs=[["Timeline","M12 6v6l4 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"],["Ta-Da!","M13 3 4 14h7l-1 7 9-11h-7l1-7Z"],["Moments","M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"],["Sessions","M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM10 9l5 3-5 3V9Z"],["Tally","M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"],["Rhythms","M4 20V10M10 20V4M16 20v-7M22 20H2"]];
+$("tabs").innerHTML=tabs.map((t,i)=>`<div class="${i?"":"on"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${t[1]}"/></svg>${t[0]}</div>`).join("");
+$("chips").innerHTML=["Mindfulness","Movement","Wins","Moments","Tally"].map(c=>`<button class="chip" data-c="${c}">${c}</button>`).join("");
+$("days").addEventListener("click",e=>{const b=e.target.closest(".dcol");if(!b||b.disabled)return;const i=+b.dataset.i;sel=sel===i?null:i;all();$("body").scrollTo({top:sel===null?0:$("tl").offsetTop-8,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})});
+$("fclear").addEventListener("click",()=>{sel=null;cats.clear();document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));all()});
+const open=v=>{$("sheet").classList.toggle("on",v);$("scrim").classList.toggle("on",v)};
+$("fbtn").addEventListener("click",()=>open(true));
+$("scrim").addEventListener("click",()=>open(false));
+addEventListener("keydown",e=>{if(e.key==="Escape")open(false)});
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;[...$("seg").children].forEach(x=>x.classList.toggle("on",x===b))});
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const c=b.dataset.c;cats.has(c)?cats.delete(c):cats.add(c);b.classList.toggle("on");tl()});
+
+const F=[
+["keep","Page title and subtitle","“Timeline · Your moments, captured”","Greeting and date","The tab bar already says where you are"],
+["keep","Ourmoji morning banner","Shows on its own schedule","Stays, above the week picture","No change to its rules"],
+["keep","Getting-started card","New users only","Stays, above the week picture","No change to its rules"],
+["","Weekly rhythms card","Celebration and encouragement messages","Merged into the rhythms strip","A celebration shows as that rhythm’s state for the day"],
+["","Journey badge","Totals of moments and hours, then a breakdown of figures","Replaced by the week picture","Journey stage moves into the rhythms strip"],
+["","Zoom toggle","Day / Week / Month / Year, always visible","Into the filter sheet",""],
+["","Category filter and search header","Always visible; which one depends on zoom","Into the filter sheet","Active filters show as one chip with ×"]
+];
+$("fate").innerHTML=F.map(f=>`<div class="fr${f[0]?" "+f[0]:""}"><div class="old">${esc(f[1])}<span>${esc(f[2])}</span></div><div class="arr" aria-hidden="true">→</div><div class="new"><b>${esc(f[3])}</b>${f[4]?`<span>${esc(f[4])}</span>`:""}</div></div>`).join("");
+
+const D=[
+["How the week picture is laid out","Day columns, emoji stacked from the bottom. Readable as a week, and tapping a day has an obvious meaning.","Or a free-floating cloud, emoji scattered and sized by frequency. Prettier, but you can’t tell Tuesday from Friday, so tapping it can’t filter."],
+["What makes an emoji bigger","Minutes, for timed entries only; everything else stays small. Puts practice in front, matching what rhythms track.","Or count: the more of a kind on a day, the bigger. Fairer to wins and tallies, but a day of ten small wins would drown out a long sit."],
+["How many rhythms the strip shows","All active ones, up to five, then “+2 more”. With three or four rhythms that still fits.","Or only the ones that need attention, quiet ones first. Shorter, but healthy chains would vanish, and seeing them is part of the encouragement."],
+["Where journey stages appear","On the rhythm’s line as words (“Building · 5 of 6 days”), which costs no space.","Or as a separate badge on the rhythm page only, keeping the home page purely about this week."]
+];
+$("dec").innerHTML=D.map(d=>`<div class="dq"><h3>${esc(d[0])}</h3><div class="rec"><b>Recommended:</b> ${esc(d[1])}</div><div class="or">${esc(d[2])}</div></div>`).join("");
+
+const S=[
+["Prerequisite","Tailwind v4 upgrade, so the new components are styled once."],
+["Session 1: rhythms strip","<code>RhythmStrip.vue</code> on top of the existing rhythm chain data (chain status and journey stage are already computed server-side). Built to be reused on the Rhythms page."],
+["Session 2: week picture","<code>WeekGlance.vue</code> from the week’s entries; tap sets the timeline’s date filter, which <code>pages/index.vue</code> already supports. Swipe for last week."],
+["Session 3: filters and clean-up","<code>TimelineFilterSheet.vue</code> holding <code>TimelineHeader</code>, <code>ZoomToggle</code> and <code>CategoryFilter</code>. Remove <code>JourneyBadge</code> and <code>WeeklyRhythmsCard</code> from the home page. Check it on the phone over a few days of real use."],
+["Not in this step","No new API endpoints, no database changes, no change to the timeline list itself."]
+];
+$("steps").innerHTML=S.map(s=>`<li><b>${s[0]}</b><div>${s[1]}</div></li>`).join("");
+
+sum();rh();all();
+}
+</script>
+</body>
+</html>
