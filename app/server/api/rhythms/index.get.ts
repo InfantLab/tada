@@ -110,11 +110,56 @@ export default defineEventHandler(async (event) => {
           expandedByDefault: true,
         };
 
+        // Build rolling 14-day pulse + daysSinceLastActivity from the 56-day fetch
+        const dayMap = new Map(dayStatuses.map((d) => [d.date, d]));
+        const todayDate = new Date();
+        const toDateKey = (dt: Date) => {
+          const y = dt.getFullYear();
+          const m = String(dt.getMonth() + 1).padStart(2, "0");
+          const d = String(dt.getDate()).padStart(2, "0");
+          return `${y}-${m}-${d}`;
+        };
+
+        const recentDays: Array<{
+          date: string;
+          isComplete: boolean;
+          hasActivity: boolean;
+        }> = [];
+        for (let offset = 13; offset >= 0; offset--) {
+          const d = new Date(
+            todayDate.getFullYear(),
+            todayDate.getMonth(),
+            todayDate.getDate() - offset,
+          );
+          const key = toDateKey(d);
+          const status = dayMap.get(key);
+          recentDays.push({
+            date: key,
+            isComplete: Boolean(status?.isComplete),
+            hasActivity: Boolean(status && status.entryCount > 0),
+          });
+        }
+
+        let daysSinceLastActivity: number | null = null;
+        for (let offset = 0; offset < 56; offset++) {
+          const d = new Date(
+            todayDate.getFullYear(),
+            todayDate.getMonth(),
+            todayDate.getDate() - offset,
+          );
+          const status = dayMap.get(toDateKey(d));
+          if (status && (status.isComplete || status.entryCount > 0)) {
+            daysSinceLastActivity = offset;
+            break;
+          }
+        }
+
         return {
           id: rhythm.id,
           name: rhythm.name,
-          emoji: null, // Could derive from category
+          emoji: null, // Derived on client from subcategory / category / type
           matchCategory: rhythm.matchCategory,
+          matchSubcategory: rhythm.matchSubcategory,
           matchType: rhythm.matchType,
           durationThresholdSeconds: rhythm.durationThresholdSeconds,
           countThreshold: rhythm.countThreshold,
@@ -132,6 +177,8 @@ export default defineEventHandler(async (event) => {
           longestChain: chain.longest,
           chainUnit: chain.unit,
           chainTargetMinutes: rhythm.chainTargetMinutes || null,
+          recentDays,
+          daysSinceLastActivity,
           panelPreferences: panelPrefs,
           createdAt: rhythm.createdAt,
         };

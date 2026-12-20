@@ -18,11 +18,18 @@ import type {
 
 export type JourneyStage = "beginning" | "building" | "becoming" | "being";
 
+export interface RhythmPulseDay {
+  date: string;
+  isComplete: boolean;
+  hasActivity: boolean;
+}
+
 export interface RhythmSummary {
   id: string;
   name: string;
   emoji?: string | null;
   matchCategory: string | null;
+  matchSubcategory?: string | null;
   matchType: string | null;
   durationThresholdSeconds: number;
   countThreshold?: number | null;
@@ -40,6 +47,8 @@ export interface RhythmSummary {
   chainType: ChainType;
   chainLabel: string;
   chainTargetMinutes?: number | null;
+  recentDays?: RhythmPulseDay[];
+  daysSinceLastActivity?: number | null;
   panelPreferences: {
     showYearTracker: boolean;
     showMonthCalendar: boolean;
