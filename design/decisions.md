@@ -616,7 +616,7 @@ In daily use, flat lists made a 3-day-old tally look identical to one from 6–9
 
 - **Category** appears as rounded-square icon tiles (`Mindfulness`, `Movement`, `Creative`, `Learning`, `Life Admin`, …).
 - **Type (subcategory)** sits inside a nested inset tray (`<Category> type`) with a direct inline **`＋ Add type`** control (persisted via `user_preferences.custom_categories`).
-- **Icon precedence:** The displayed icon always follows **explicit custom emoji pick → Type (subcategory) emoji → specific keyword → Category emoji** (never letting the coarse Category emoji clobber a chosen Type emoji).
+- **Icon precedence:** For Sessions and Tallies, the displayed icon follows **explicit custom emoji pick → Type (subcategory) emoji → specific keyword → Category emoji** (never letting the coarse Category emoji clobber a chosen Type emoji). **Exception — Ta-Da! wins:** Ta-Da! entries always default to **`⚡`** regardless of Category/Type so accomplishments stay unmistakable when scanning the Timeline; customising the emoji is optional via the picker, never forced.
 - **Emoji scale:** Prefer one generous, satisfying hero emoji (`text-4xl`–`text-6xl`) over scattered small duplicates, and always give a visible **`✎ Change`** affordance wherever an emoji is customisable.
 
 ---

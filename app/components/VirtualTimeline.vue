@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // VirtualTimeline - Virtualized infinite-scrolling entry list
-import type { Entry } from "~/server/db/schema";
+import type { Attachment, Entry } from "~/server/db/schema";
 import type { StripEntryData } from "~/components/timeline/TimelineStrip.vue";
 import { getEntryDisplayProps } from "~/utils/categoryDefaults";
 import {
@@ -21,6 +21,7 @@ function getDayRange(timestamp: string): { start: Date; end: Date } {
 
 // Get usePreferences to check for custom emojis
 const { getCustomEmoji, loadPreferences } = usePreferences();
+const { fetchAttachmentsByEntryIds } = useAttachments();
 
 // Timeline refresh trigger - reload when entries are created/updated
 const { refreshKey } = useTimelineRefresh();
@@ -71,6 +72,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const router = useRouter();
 const entries = ref<Entry[]>([]);
+const attachmentsByEntry = ref<Record<string, Attachment[]>>({});
 const isLoading = ref(true);
 const isLoadingMore = ref(false);
 const error = ref<string | null>(null);
@@ -165,6 +167,12 @@ async function loadInitial() {
     nextCursor.value = data.nextCursor;
     hasMore.value = data.hasMore;
     announceFilterResults();
+    attachmentsByEntry.value = {};
+    void fetchAttachmentsByEntryIds(data.entries.map((e) => e.id)).then(
+      (byId) => {
+        attachmentsByEntry.value = byId;
+      },
+    );
   } catch (err: unknown) {
     console.error("Failed to fetch entries:", err);
     error.value = err instanceof Error ? err.message : "Failed to load entries";
@@ -183,6 +191,16 @@ async function loadMore() {
     entries.value = [...entries.value, ...data.entries];
     nextCursor.value = data.nextCursor;
     hasMore.value = data.hasMore;
+    void fetchAttachmentsByEntryIds(data.entries.map((e) => e.id)).then(
+      (byId) => {
+        if (Object.keys(byId).length > 0) {
+          attachmentsByEntry.value = {
+            ...attachmentsByEntry.value,
+            ...byId,
+          };
+        }
+      },
+    );
   } catch (err: unknown) {
     console.error("Failed to load more entries:", err);
   } finally {
@@ -274,6 +292,9 @@ function getEntryTitle(entry: Entry): string {
 function getEntryEmoji(entry: Entry): string {
   // First check if entry has its own emoji
   if (entry.emoji) return entry.emoji;
+
+  // Ta-Da! wins always default to ⚡ unless explicitly customised so they stay unmistakable on the timeline
+  if (entry.type === "tada") return "⚡";
 
   // Then check for custom emoji for subcategory (category:subcategory key)
   const category = entry.category || entry.type || "";
@@ -580,6 +601,14 @@ defineExpose({ loadInitial, entries });
                 >
                   {{ entry.notes }}
                 </p>
+
+                <!-- Photo thumbnails -->
+                <AttachmentGallery
+                  v-if="attachmentsByEntry[entry.id]?.length"
+                  :attachments="attachmentsByEntry[entry.id]"
+                  strip
+                  class="mt-2.5"
+                />
               </div>
             </div>
 

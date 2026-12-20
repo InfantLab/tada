@@ -143,6 +143,7 @@ const windowSubLabel = computed(() => {
 
 function resolveEmoji(entry: Entry): string {
   if (entry.emoji) return entry.emoji;
+  if (entry.type === "tada") return "⚡";
   const cat = entry.category || "";
   const sub = entry.subcategory || "";
   if (cat && sub) {

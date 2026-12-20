@@ -9,8 +9,9 @@
  * - Ta-da extraction from voice input
  * - Recent moments list with type filtering
  */
-import type { Entry } from "~/server/db/schema";
+import type { Attachment, Entry } from "~/server/db/schema";
 import type { ExtractedTada } from "~/types/extraction";
+import type { PendingPhoto } from "~/components/PhotoPickerStrip.vue";
 import {
   formatEntryTimestamp,
   groupEntriesByTimeBucket,
@@ -19,21 +20,96 @@ import {
 const router = useRouter();
 const toast = useToast();
 const { createEntry, isLoading: isSaving } = useEntryEngine();
+const {
+  uploadPhotosForEntry,
+  fetchAttachmentsByEntryIds,
+  isUploading: isUploadingPhotos,
+} = useAttachments();
 const llmStructure = useLLMStructure();
 
 // Voice UI state
 const showVoicePanel = ref(false);
 const isRecording = ref(false);
 
+type MomentFlavour = "journal" | "magic" | "dream" | "gratitude";
+type MomentFilter = "all" | MomentFlavour;
+
+interface MomentFlavourDef {
+  value: MomentFlavour;
+  label: string;
+  emoji: string;
+  placeholder: string;
+  activeClass: string;
+}
+
+const MOMENT_FLAVOURS: MomentFlavourDef[] = [
+  {
+    value: "journal",
+    label: "Journal",
+    emoji: "🪶",
+    placeholder: "What's on your mind?",
+    activeClass:
+      "bg-lotus-teal/15 border-lotus-teal text-text-light-primary dark:text-text-dark-primary shadow-xs",
+  },
+  {
+    value: "magic",
+    label: "Magic",
+    emoji: "🪄",
+    placeholder: "What sparked that magic?",
+    activeClass:
+      "bg-gold-highlight/30 dark:bg-gold-dark/20 border-gold-light dark:border-gold-dark text-text-light-primary dark:text-gold-dark shadow-xs",
+  },
+  {
+    value: "dream",
+    label: "Dream",
+    emoji: "🌙",
+    placeholder: "What happened in the dream?",
+    activeClass:
+      "bg-indigo-500/15 dark:bg-indigo-400/20 border-indigo-400 dark:border-indigo-400 text-indigo-800 dark:text-indigo-200 shadow-xs",
+  },
+  {
+    value: "gratitude",
+    label: "Gratitude",
+    emoji: "🙏",
+    placeholder: "What are you grateful for?",
+    activeClass:
+      "bg-amber-400/20 dark:bg-amber-400/20 border-amber-500 dark:border-amber-400 text-amber-900 dark:text-amber-200 shadow-xs",
+  },
+];
+
 // Voice input subcategory
-const voiceSubcategory = ref<"magic" | "journal" | "dream" | "gratitude">(
-  "journal",
+const voiceSubcategory = ref<MomentFlavour>("journal");
+
+// Optional custom emoji override (clears when switching flavour unless picked)
+const customEmojiOverride = ref<string>("");
+const showEmojiPicker = ref(false);
+
+const activeFlavour = computed<MomentFlavourDef>(() => {
+  return (
+    MOMENT_FLAVOURS.find((f) => f.value === voiceSubcategory.value) ??
+    MOMENT_FLAVOURS[0]!
+  );
+});
+
+const displayMomentEmoji = computed(
+  () => customEmojiOverride.value || activeFlavour.value.emoji,
 );
+
+function selectFlavour(flavour: MomentFlavour) {
+  voiceSubcategory.value = flavour;
+  customEmojiOverride.value = "";
+}
+
+function handleMomentEmojiSelect(emoji: string) {
+  customEmojiOverride.value = emoji;
+}
 
 // Text input form state
 const title = ref("");
 const notes = ref("");
 const notesTextarea = ref<HTMLTextAreaElement | null>(null);
+const pendingPhotos = ref<PendingPhoto[]>([]);
+const attachmentsByEntry = ref<Record<string, Attachment[]>>({});
 
 // Dream-specific fields
 const dreamVividness = ref<number>(0);
@@ -67,9 +143,7 @@ const MOMENT_TYPES = [
 const entries = ref<Entry[]>([]);
 const isLoading = ref(true);
 const error = ref<string | null>(null);
-const selectedType = ref<"all" | "dream" | "magic" | "journal" | "gratitude">(
-  "all",
-);
+const selectedType = ref<MomentFilter>("all");
 
 // Navigate to entry only if no text was selected
 function handleEntryClick(entry: Entry, event: MouseEvent) {
@@ -115,6 +189,9 @@ onMounted(async () => {
         MOMENT_TYPES.includes(e.type) ||
         e.category === "moments" ||
         e.subcategory === "journal",
+    );
+    attachmentsByEntry.value = await fetchAttachmentsByEntryIds(
+      entries.value.map((e) => e.id),
     );
   } catch (err: unknown) {
     logError("moments.fetchEntries", err);
@@ -203,8 +280,12 @@ function autoGrow() {
 
 // Text form submission handler
 async function handleTextSubmit() {
-  if (!title.value.trim() && !notes.value.trim()) {
-    toast.error("Please enter a title or notes");
+  if (
+    !title.value.trim() &&
+    !notes.value.trim() &&
+    pendingPhotos.value.length === 0
+  ) {
+    toast.error("Please enter a title, notes, or add a photo");
     return;
   }
 
@@ -214,23 +295,50 @@ async function handleTextSubmit() {
       source: showVoicePanel.value ? "voice" : "text",
     };
     if (voiceSubcategory.value === "dream") {
-      if (dreamVividness.value > 0) entryData.vivid = dreamVividness.value;
-      if (dreamLucid.value) entryData.lucid = true;
+      if (dreamVividness.value > 0) entryData["vivid"] = dreamVividness.value;
+      if (dreamLucid.value) entryData["lucid"] = true;
     }
 
-    const result = await createEntry({
-      type: "moment",
-      subcategory: voiceSubcategory.value,
-      name: title.value.trim() || "Untitled moment",
-      notes: notes.value.trim() || undefined,
-      emoji: getTypeIcon(voiceSubcategory.value),
-      timestamp: new Date().toISOString(),
-      data: entryData,
-    }, { skipSuccessToast: true });
+    const fallbackTitle =
+      pendingPhotos.value.length > 0 ? "Photo moment" : "Untitled moment";
+
+    const result = await createEntry(
+      {
+        type: "moment",
+        subcategory: voiceSubcategory.value,
+        name: title.value.trim() || fallbackTitle,
+        notes: notes.value.trim() || undefined,
+        emoji: displayMomentEmoji.value,
+        timestamp: new Date().toISOString(),
+        data: entryData,
+      },
+      { skipSuccessToast: true },
+    );
 
     if (result) {
+      let photoSuffix = "";
+      if (pendingPhotos.value.length > 0) {
+        const filesToUpload = pendingPhotos.value.map((p) => p.file);
+        const { uploaded, failed } = await uploadPhotosForEntry(
+          result.id,
+          filesToUpload,
+        );
+        if (uploaded.length > 0) {
+          photoSuffix = ` with ${uploaded.length} ${uploaded.length === 1 ? "photo" : "photos"}`;
+        }
+        if (failed > 0) {
+          toast.error(
+            `${failed} ${failed === 1 ? "photo" : "photos"} failed to upload`,
+          );
+        }
+        for (const p of pendingPhotos.value) {
+          URL.revokeObjectURL(p.previewUrl);
+        }
+        pendingPhotos.value = [];
+      }
+
       toast.success(
-        `${voiceSubcategory.value === "magic" ? "🪄 Magic moment" : "📝 Moment"} saved!`,
+        `${voiceSubcategory.value === "magic" ? "🪄 Magic moment" : "📝 Moment"} saved${photoSuffix}!`,
       );
 
       // Save extracted ta-das if any
@@ -241,6 +349,7 @@ async function handleTextSubmit() {
       // Clear form
       title.value = "";
       notes.value = "";
+      customEmojiOverride.value = "";
       dreamVividness.value = 0;
       dreamLucid.value = false;
       showVoicePanel.value = false;
@@ -374,6 +483,9 @@ async function refreshEntries() {
         e.category === "moments" ||
         e.subcategory === "journal",
     );
+    attachmentsByEntry.value = await fetchAttachmentsByEntryIds(
+      entries.value.map((e) => e.id),
+    );
   } catch {
     // Silent refresh failure
   }
@@ -392,22 +504,22 @@ function handleVoiceCancel() {
 </script>
 
 <template>
-  <div>
-    <!-- Page header -->
-    <div class="flex items-center justify-between mb-4">
+  <div class="max-w-lg mx-auto space-y-6">
+    <!-- Lean v0.8 Page Header -->
+    <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-stone-800 dark:text-stone-100">
+        <h1 class="text-2xl font-bold text-text-light-primary dark:text-text-dark-primary">
           Moments
         </h1>
-        <p class="text-sm text-stone-500 dark:text-stone-400">
-          Dreams, magic & reflections
+        <p class="text-xs text-text-light-muted dark:text-text-dark-muted">
+          Dreams, magic, gratitude & reflections
         </p>
       </div>
       <!-- Green mic button (hidden when voice panel is shown) -->
       <button
         v-if="!showVoicePanel"
         type="button"
-        class="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center shadow-lg transition-all hover:scale-105"
+        class="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center shadow-md transition-all hover:scale-105"
         title="Voice input"
         @click="handleMicClick"
       >
@@ -428,37 +540,33 @@ function handleVoiceCancel() {
       </button>
     </div>
 
-    <!-- Quick Entry Form -->
+    <!-- Calm Single-Screen Moment Capture Card -->
     <div
-      class="mb-6 rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-800 p-6 shadow-sm"
+      class="rounded-2xl border border-text-light-muted/15 dark:border-text-dark-muted/20 bg-white/90 dark:bg-cosmic-indigo/90 p-5 shadow-md space-y-4"
     >
-      <!-- Type selector -->
-      <div class="flex justify-center gap-2 mb-4">
+      <!-- 4 Emoji-First Flavour Tiles -->
+      <div class="grid grid-cols-4 gap-2">
         <button
-          v-for="type in [
-            { value: 'magic', label: '🪄 Magic', color: 'purple' },
-            { value: 'dream', label: '🌙 Dream', color: 'indigo' },
-            { value: 'gratitude', label: '🙏 Gratitude', color: 'amber' },
-            { value: 'journal', label: '🪶 Journal', color: 'stone' },
-          ]"
-          :key="type.value"
+          v-for="flavour in MOMENT_FLAVOURS"
+          :key="flavour.value"
           type="button"
-          class="px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
+          class="flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-2xl border transition-all"
           :class="
-            voiceSubcategory === type.value
-              ? 'bg-' + type.color + '-500 text-white'
-              : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
+            voiceSubcategory === flavour.value
+              ? flavour.activeClass
+              : 'bg-pearl-base/75 dark:bg-cosmic-void/60 border-text-light-muted/15 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light/50'
           "
-          @click="voiceSubcategory = type.value as any"
+          @click="selectFlavour(flavour.value)"
         >
-          {{ type.label }}
+          <span class="text-3xl leading-none">{{ flavour.emoji }}</span>
+          <span class="text-[11px] font-semibold">{{ flavour.label }}</span>
         </button>
       </div>
 
       <!-- Voice Panel (shown when recording) -->
       <div
         v-if="showVoicePanel"
-        class="mb-4 rounded-lg border border-purple-200 bg-gradient-to-br from-purple-50 to-indigo-50 dark:border-purple-800 dark:from-purple-900/20 dark:to-indigo-900/20 p-4"
+        class="rounded-2xl border border-indigo-300/40 dark:border-indigo-500/30 bg-pearl-base/80 dark:bg-cosmic-void/70 p-4"
       >
         <div class="flex justify-center">
           <VoiceRecorder
@@ -471,64 +579,66 @@ function handleVoiceCancel() {
         </div>
       </div>
 
-      <!-- Text Input Form -->
+      <!-- Text + Photo Input Form -->
       <form class="space-y-3" @submit.prevent="handleTextSubmit">
-        <!-- Title input -->
-        <div>
-          <label
-            for="title"
-            class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1"
+        <!-- Customisable Emoji + Title Row -->
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            class="group relative w-14 h-14 rounded-2xl bg-pearl-base dark:bg-cosmic-void/75 border border-text-light-muted/20 dark:border-text-dark-muted/25 hover:border-gold-light dark:hover:border-gold-dark flex items-center justify-center shrink-0 transition-all"
+            title="Tap to customise emoji"
+            @click="showEmojiPicker = true"
           >
-            Title
-          </label>
+            <span class="text-4xl leading-none group-hover:scale-110 transition-transform">
+              {{ displayMomentEmoji }}
+            </span>
+            <span
+              class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white dark:bg-cosmic-indigo border border-text-light-muted/25 dark:border-text-dark-muted/30 text-[10px] flex items-center justify-center text-text-light-muted dark:text-text-dark-muted shadow-xs"
+            >
+              ✎
+            </span>
+          </button>
+
           <input
             id="title"
             v-model="title"
             type="text"
-            placeholder="What happened?"
-            class="w-full px-3 py-2 border border-stone-300 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-tada-500 focus:border-transparent"
+            :placeholder="activeFlavour.placeholder"
+            class="flex-1 min-w-0 px-4 py-3.5 text-base font-semibold rounded-2xl border border-text-light-muted/20 dark:border-text-dark-muted/25 bg-pearl-base/80 dark:bg-cosmic-void/70 text-text-light-primary dark:text-text-dark-primary placeholder:text-text-light-muted/75 dark:placeholder:text-text-dark-muted/70 focus:outline-none focus:ring-2 focus:ring-gold-light dark:focus:ring-gold-dark focus:border-transparent"
           />
         </div>
 
         <!-- Notes textarea -->
-        <div>
-          <label
-            for="notes"
-            class="block text-sm font-medium text-stone-700 dark:text-stone-300 mb-1"
-          >
-            Notes (optional)
-          </label>
-          <textarea
-            id="notes"
-            ref="notesTextarea"
-            v-model="notes"
-            rows="3"
-            placeholder="Add more details..."
-            class="w-full px-3 py-2 border border-stone-300 dark:border-stone-600 rounded-lg bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-tada-500 focus:border-transparent resize-none"
-            @input="autoGrow"
-          />
-        </div>
+        <textarea
+          id="notes"
+          ref="notesTextarea"
+          v-model="notes"
+          rows="3"
+          placeholder="Add details, sensory memories, or reflections (optional)…"
+          class="w-full px-4 py-3 text-sm leading-relaxed rounded-2xl border border-text-light-muted/20 dark:border-text-dark-muted/25 bg-pearl-base/65 dark:bg-cosmic-void/55 text-text-light-primary dark:text-text-dark-primary placeholder:text-text-light-muted/70 dark:placeholder:text-text-dark-muted/65 focus:outline-none focus:ring-2 focus:ring-gold-light dark:focus:ring-gold-dark focus:border-transparent resize-none"
+          @input="autoGrow"
+        />
 
-        <!-- Dream-specific fields -->
+        <!-- Dream-specific fields (only when Dream is active) -->
         <div
           v-if="voiceSubcategory === 'dream'"
-          class="flex flex-wrap items-end gap-5 rounded-lg border border-indigo-200 bg-gradient-to-br from-indigo-50 to-purple-50 dark:border-indigo-800 dark:from-indigo-900/20 dark:to-purple-900/20 p-4"
+          class="flex flex-wrap items-end gap-5 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 dark:bg-indigo-950/40 p-3.5"
         >
           <!-- Vividness -->
           <div class="flex-1 min-w-[160px]">
-            <label class="block text-sm font-medium text-indigo-700 dark:text-indigo-300 mb-2">
+            <label class="block text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-1.5">
               ✨ How vivid?
             </label>
-            <div class="flex gap-1.5">
+            <div class="flex gap-1">
               <button
                 v-for="level in 5"
                 :key="level"
                 type="button"
-                class="w-9 h-9 rounded-lg text-lg transition-all"
+                class="w-9 h-9 rounded-xl text-lg transition-all"
                 :class="
                   dreamVividness >= level
-                    ? 'scale-110'
-                    : 'grayscale opacity-40 hover:opacity-70 hover:grayscale-0'
+                    ? 'scale-110 bg-indigo-500/15'
+                    : 'grayscale opacity-40 hover:opacity-75 hover:grayscale-0'
                 "
                 :title="`Vividness ${level}/5`"
                 @click="dreamVividness = dreamVividness === level ? 0 : level"
@@ -540,20 +650,20 @@ function handleVoiceCancel() {
 
           <!-- Lucid -->
           <div>
-            <label class="block text-sm font-medium text-indigo-700 dark:text-indigo-300 mb-2">
+            <label class="block text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-1.5">
               🔮 Lucid?
             </label>
             <button
               type="button"
-              class="px-4 py-1.5 rounded-lg text-sm font-medium transition-all"
+              class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all border"
               :class="
                 dreamLucid
-                  ? 'bg-purple-500 text-white shadow-md shadow-purple-200 dark:shadow-purple-900'
-                  : 'bg-white dark:bg-stone-700 text-stone-400 dark:text-stone-500 hover:bg-purple-100 dark:hover:bg-purple-900/50'
+                  ? 'bg-indigo-500 border-indigo-400 text-white shadow-sm'
+                  : 'bg-white/80 dark:bg-cosmic-void/70 border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-muted dark:text-text-dark-muted hover:border-indigo-400'
               "
               @click="dreamLucid = !dreamLucid"
             >
-              {{ dreamLucid ? '🌟 Yes!' : 'No' }}
+              {{ dreamLucid ? "🌟 Lucid" : "No" }}
             </button>
           </div>
         </div>
@@ -561,17 +671,15 @@ function handleVoiceCancel() {
         <!-- Extracted Ta-das Panel (if any) -->
         <div
           v-if="extractedTadas.length > 0"
-          class="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20 p-4"
+          class="rounded-2xl border border-gold-light/35 dark:border-gold-dark/35 bg-gold-highlight/20 dark:bg-gold-dark/10 p-3.5"
         >
           <div class="flex items-center justify-between mb-2">
-            <h4
-              class="text-sm font-semibold text-amber-900 dark:text-amber-100"
-            >
-              🎯 Ta-das detected ({{ extractedTadas.length }})
+            <h4 class="text-xs font-bold text-text-light-primary dark:text-gold-dark">
+              ⚡ Ta-das detected ({{ extractedTadas.length }})
             </h4>
             <button
               type="button"
-              class="text-xs text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200"
+              class="text-xs text-text-light-muted hover:text-text-light-primary dark:text-text-dark-muted dark:hover:text-text-dark-primary"
               @click="extractedTadas = []"
             >
               Clear all
@@ -581,88 +689,101 @@ function handleVoiceCancel() {
             <li
               v-for="(tada, idx) in extractedTadas"
               :key="idx"
-              class="flex items-center justify-between text-sm text-amber-800 dark:text-amber-200 bg-white dark:bg-stone-800 rounded px-2 py-1"
+              class="flex items-center justify-between text-xs text-text-light-primary dark:text-text-dark-primary bg-white/80 dark:bg-cosmic-void/70 rounded-lg px-2.5 py-1.5"
             >
-              <span> • {{ tada.title }} </span>
+              <span>• {{ tada.title }}</span>
               <button
                 type="button"
-                class="ml-2 p-0.5 text-stone-400 hover:text-red-500 rounded transition-colors"
+                class="ml-2 p-0.5 text-text-light-muted hover:text-red-500 rounded transition-colors"
                 title="Remove"
                 @click="extractedTadas.splice(idx, 1)"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
+                ✕
               </button>
             </li>
           </ul>
-          <p class="text-xs text-amber-700 dark:text-amber-300 mt-2">
-            These will be saved with the moment • Remove any you don't want
+          <p class="text-[11px] text-text-light-muted dark:text-text-dark-muted mt-2">
+            Saved alongside this moment · remove any you don't want
           </p>
         </div>
 
-        <!-- Submit button -->
-        <div class="flex justify-end">
+        <!-- Photos + Solar-Gold Save row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <PhotoPickerStrip
+            v-model="pendingPhotos"
+            compact
+            :disabled="isSaving || isUploadingPhotos"
+          />
+
           <button
             type="submit"
-            :disabled="isSaving"
-            class="px-6 py-2 bg-tada-600 hover:bg-tada-700 disabled:bg-stone-300 dark:disabled:bg-stone-600 text-stone-900 rounded-lg font-medium transition-colors shadow-sm disabled:cursor-not-allowed"
+            :disabled="
+              isSaving ||
+              isUploadingPhotos ||
+              (!title.trim() && !notes.trim() && pendingPhotos.length === 0)
+            "
+            class="px-6 py-2.5 rounded-2xl font-bold text-sm transition-all shadow-md ml-auto flex items-center gap-2"
+            :class="
+              !isSaving &&
+              !isUploadingPhotos &&
+              (title.trim() || notes.trim() || pendingPhotos.length > 0)
+                ? 'bg-gold-light dark:bg-gold-dark text-text-light-primary dark:text-cosmic-void hover:opacity-95 active:scale-[0.99]'
+                : 'bg-pearl-mist dark:bg-cosmic-void/50 text-text-light-muted dark:text-text-dark-muted cursor-not-allowed shadow-none'
+            "
           >
-            <span v-if="isSaving">Saving...</span>
-            <span v-else>Save Moment</span>
+            <span v-if="isUploadingPhotos">Uploading photo…</span>
+            <span v-else-if="isSaving">Saving…</span>
+            <template v-else>
+              <span>{{ displayMomentEmoji }}</span>
+              <span>Save Moment</span>
+            </template>
           </button>
         </div>
       </form>
     </div>
 
-    <!-- Type filter -->
-    <div class="flex gap-2 mb-6 overflow-x-auto pb-2">
+    <!-- Type filter pills -->
+    <div class="flex gap-1.5 overflow-x-auto pb-1">
       <button
-        v-for="type in ['all', 'magic', 'dream', 'gratitude', 'journal']"
-        :key="type"
-        class="px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors"
+        v-for="tab in [
+          { value: 'all' as MomentFilter, label: 'All' },
+          { value: 'magic' as MomentFilter, label: '🪄 Magic' },
+          { value: 'dream' as MomentFilter, label: '🌙 Dreams' },
+          { value: 'gratitude' as MomentFilter, label: '🙏 Gratitude' },
+          { value: 'journal' as MomentFilter, label: '🪶 Journal' },
+        ]"
+        :key="tab.value"
+        type="button"
+        class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all"
         :class="
-          selectedType === type
-            ? 'bg-tada-600 text-stone-900 dark:bg-tada-600 dark:text-stone-900'
-            : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
+          selectedType === tab.value
+            ? 'bg-gold-light dark:bg-gold-dark border-gold-light dark:border-gold-dark text-text-light-primary dark:text-cosmic-void shadow-xs'
+            : 'bg-white/80 dark:bg-cosmic-indigo/75 border-text-light-muted/15 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light/50'
         "
-        @click="selectedType = type as any"
+        @click="selectedType = tab.value"
       >
-        <span v-if="type === 'all'">All</span>
-        <span v-else-if="type === 'magic'">🪄 Magic</span>
-        <span v-else-if="type === 'dream'">🌙 Dreams</span>
-        <span v-else-if="type === 'gratitude'">🙏 Gratitude</span>
-        <span v-else>🪶 Journal</span>
+        {{ tab.label }}
       </button>
     </div>
 
     <!-- Loading state -->
     <div v-if="isLoading" class="flex items-center justify-center py-12">
       <div
-        class="animate-spin rounded-full h-8 w-8 border-2 border-tada-300 border-t-transparent dark:border-tada-600"
+        class="animate-spin rounded-full h-7 w-7 border-2 border-gold-dark border-t-transparent"
       />
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="filteredEntries.length === 0" class="text-center py-12">
-      <div class="text-6xl mb-4">✨</div>
-      <h2 class="text-xl font-semibold text-stone-700 dark:text-stone-200 mb-2">
+    <div
+      v-else-if="filteredEntries.length === 0"
+      class="text-center py-10 rounded-2xl bg-white/60 dark:bg-cosmic-indigo/60 border border-text-light-muted/15 dark:border-text-dark-muted/20"
+    >
+      <div class="text-5xl mb-3">{{ activeFlavour.emoji }}</div>
+      <h2 class="text-base font-semibold text-text-light-primary dark:text-text-dark-primary mb-1">
         No moments yet
       </h2>
-      <p class="text-stone-500 dark:text-stone-400 max-w-md mx-auto">
-        Capture magic moments, record dreams, practice gratitude, or jot down
-        thoughts. Use the voice button above to get started.
+      <p class="text-xs text-text-light-muted dark:text-text-dark-muted max-w-xs mx-auto">
+        Capture magic moments, dreams, gratitude, or a quick photo above.
       </p>
     </div>
 
@@ -718,11 +839,11 @@ function handleVoiceCancel() {
           @click="handleEntryClick(entry, $event)"
         >
           <div class="flex items-start gap-3">
-            <!-- Type icon -->
+            <!-- Generous Emoji Tile -->
             <div
-              class="flex-shrink-0 w-11 h-11 rounded-xl bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 flex items-center justify-center text-2xl"
+              class="flex-shrink-0 w-12 h-12 rounded-2xl bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 flex items-center justify-center text-3xl"
             >
-              {{ getTypeIcon(entry.type, entry.subcategory) }}
+              {{ entry.emoji || getTypeIcon(entry.type, entry.subcategory) }}
             </div>
 
             <!-- Content -->
@@ -746,10 +867,18 @@ function handleVoiceCancel() {
                 {{ entry.notes }}
               </p>
 
+              <!-- Photo strip -->
+              <AttachmentGallery
+                v-if="attachmentsByEntry[entry.id]?.length"
+                :attachments="attachmentsByEntry[entry.id]"
+                strip
+                class="mt-2.5"
+              />
+
               <!-- Dream-specific metadata -->
               <div
                 v-if="
-                  entry.type === 'dream' &&
+                  (entry.type === 'dream' || entry.subcategory === 'dream') &&
                   entry.data &&
                   typeof entry.data === 'object'
                 "
@@ -789,6 +918,13 @@ function handleVoiceCancel() {
         </div>
       </div>
     </div>
+
+    <!-- Emoji picker for optional custom moment emoji -->
+    <EmojiPicker
+      v-model="showEmojiPicker"
+      :entry-name="title || activeFlavour.label"
+      @select="handleMomentEmojiSelect"
+    />
 
     <!-- Celebration overlay -->
     <CelebrationOverlay

@@ -10,14 +10,12 @@
  * - Emoji customization
  * - Recent ta-das list
  */
-import {
-  getSubcategoriesForCategory,
-  CATEGORY_DEFAULTS,
-} from "~/utils/categoryDefaults";
-import type { Entry } from "~/server/db/schema";
+import { CATEGORY_DEFAULTS } from "~/utils/categoryDefaults";
+import type { Attachment, Entry } from "~/server/db/schema";
 import type { TranscriptionResult, VoiceRecordingStatus } from "~/types/voice";
 import type { ExtractedTada } from "~/types/extraction";
 import type { EntryInput } from "~/utils/entrySchemas";
+import type { PendingPhoto } from "~/components/PhotoPickerStrip.vue";
 import { logError } from "~/utils/errorHandling";
 import {
   formatEntryTimestamp,
@@ -28,6 +26,11 @@ import {
 const { createEntry, isLoading: isSubmitting } = useEntryEngine();
 // Keep useEntrySave for voice-specific methods until migration
 const { createBatchTadas } = useEntrySave();
+const {
+  uploadPhotosForEntry,
+  fetchAttachmentsByEntryIds,
+  isUploading: isUploadingPhotos,
+} = useAttachments();
 const { success: showSuccess, error: showError } = useToast();
 
 // Voice composables
@@ -44,12 +47,15 @@ const recordingDuration = ref(0);
 const voiceStatus = ref<VoiceRecordingStatus>("idle");
 const liveTranscriptionText = ref("");
 
-// User preferences for custom emojis (for emoji resolution in composable)
-const { loadPreferences } = usePreferences();
+// User preferences for custom emojis & merged subcategories
+const { loadPreferences, getMergedSubcategories, addCustomSubcategory } =
+  usePreferences();
 
 // Recent ta-das
 const recentTadas = ref<Entry[]>([]);
 const isLoadingHistory = ref(true);
+const pendingPhotos = ref<PendingPhoto[]>([]);
+const attachmentsByEntry = ref<Record<string, Attachment[]>>({});
 
 // Load preferences and last used defaults on mount
 onMounted(async () => {
@@ -70,6 +76,9 @@ async function fetchRecentTadas() {
       query: { type: "tada", limit: 10 },
     });
     recentTadas.value = data.entries;
+    attachmentsByEntry.value = await fetchAttachmentsByEntryIds(
+      recentTadas.value.map((e) => e.id),
+    );
   } catch (err: unknown) {
     logError("tada.fetchRecentTadas", err);
     recentTadas.value = [];
@@ -102,22 +111,33 @@ const multiTadaList = ref<
 // Celebration state
 const showCelebration = ref(false);
 
-// Emoji picker state - default to ⚡
-const customEmoji = ref<string>("⚡");
+// Emoji picker state — explicit override takes priority, else Type emoji, else ⚡
+const customEmojiOverride = ref<string>("");
 const showEmojiPicker = ref(false);
+const emojiPickerMode = ref<"tada" | "new-type">("tada");
+
+// Collapsible panels to keep Ta-Da! single-screen on mobile
+const showCategoryDrawer = ref(false);
+const showDetailsInput = ref(false);
+const showAddTypeRow = ref(false);
+const newTypeName = ref("");
+const newTypeEmoji = ref("✨");
+const isSavingNewType = ref(false);
 
 // Category for tadas - load from localStorage or default to "work"
 const tadaCategory = ref("work");
 
 // Subcategory within the selected category
 const tadaSubcategory = ref("");
+let isRestoringDefaults = false;
 
 // Load last used category/subcategory from localStorage on mount
 function loadLastUsedDefaults() {
   try {
+    isRestoringDefaults = true;
     const lastCategory = localStorage.getItem("tada-last-category");
     const lastSubcategory = localStorage.getItem("tada-last-subcategory");
-    if (lastCategory) {
+    if (lastCategory && lastCategory in CATEGORY_DEFAULTS) {
       tadaCategory.value = lastCategory;
     }
     if (lastSubcategory) {
@@ -125,6 +145,10 @@ function loadLastUsedDefaults() {
     }
   } catch {
     // Ignore localStorage errors
+  } finally {
+    nextTick(() => {
+      isRestoringDefaults = false;
+    });
   }
 }
 
@@ -134,9 +158,7 @@ function saveLastUsedDefaults() {
     if (tadaCategory.value) {
       localStorage.setItem("tada-last-category", tadaCategory.value);
     }
-    if (tadaSubcategory.value) {
-      localStorage.setItem("tada-last-subcategory", tadaSubcategory.value);
-    }
+    localStorage.setItem("tada-last-subcategory", tadaSubcategory.value || "");
   } catch {
     // Ignore localStorage errors
   }
@@ -151,18 +173,30 @@ const tadaCategoryOptions = computed(() => {
   }));
 });
 
-// Get subcategory options based on selected category
+// Get subcategory options based on selected category (built-ins + user-added)
 const tadaSubcategoryOptions = computed(() => {
-  return getSubcategoriesForCategory(tadaCategory.value).map((s) => ({
+  return getMergedSubcategories(tadaCategory.value).map((s) => ({
     value: s.slug,
     label: s.label,
     emoji: s.emoji,
   }));
 });
 
+const activeCategoryDef = computed(() => CATEGORY_DEFAULTS[tadaCategory.value]);
+const activeSubcategoryDef = computed(() =>
+  tadaSubcategoryOptions.value.find((s) => s.value === tadaSubcategory.value),
+);
+
+// Ta-Da! always defaults to ⚡ so wins stay unmistakable on the timeline;
+// customisation via the emoji picker is optional, never forced by Category/Type.
+const displayEmoji = computed(() => customEmojiOverride.value || "⚡");
+
 // Reset subcategory when category changes, save to localStorage
 watch(tadaCategory, () => {
-  tadaSubcategory.value = "";
+  if (!isRestoringDefaults) {
+    tadaSubcategory.value = "";
+    showAddTypeRow.value = false;
+  }
   saveLastUsedDefaults();
 });
 
@@ -171,14 +205,52 @@ watch(tadaSubcategory, () => {
   saveLastUsedDefaults();
 });
 
-// Function to open emoji picker
-function openEmojiPicker() {
+// Open emoji picker for the Ta-Da! or for a new inline Type
+function openEmojiPicker(mode: "tada" | "new-type" = "tada") {
+  emojiPickerMode.value = mode;
   showEmojiPicker.value = true;
 }
 
-// Function to handle emoji selection
+// Handle emoji selection
 function handleEmojiSelect(emoji: string) {
-  customEmoji.value = emoji;
+  if (emojiPickerMode.value === "new-type") {
+    newTypeEmoji.value = emoji;
+  } else {
+    customEmojiOverride.value = emoji;
+  }
+}
+
+function selectCategory(slug: string) {
+  tadaCategory.value = slug;
+}
+
+function selectSubcategory(slug: string) {
+  tadaSubcategory.value = tadaSubcategory.value === slug ? "" : slug;
+}
+
+async function handleCreateNewType() {
+  const label = newTypeName.value.trim();
+  if (!label || isSavingNewType.value) return;
+
+  isSavingNewType.value = true;
+  try {
+    const created = await addCustomSubcategory(
+      tadaCategory.value,
+      label,
+      newTypeEmoji.value || "✨",
+    );
+    if (created) {
+      tadaSubcategory.value = created.slug;
+      newTypeName.value = "";
+      newTypeEmoji.value = "✨";
+      showAddTypeRow.value = false;
+      showSuccess(`Added ${created.emoji} ${created.label}`);
+    } else {
+      showError("Couldn't save new type");
+    }
+  } finally {
+    isSavingNewType.value = false;
+  }
 }
 
 // Get the user's preferred ta-da sound
@@ -330,15 +402,24 @@ async function submitEntry() {
   }
 
   // Single ta-da mode
-  if (!title.value.trim() && !notes.value.trim()) return;
+  if (
+    !title.value.trim() &&
+    !notes.value.trim() &&
+    pendingPhotos.value.length === 0
+  ) {
+    return;
+  }
+
+  const fallbackTitle =
+    pendingPhotos.value.length > 0 ? "Photo Ta-Da!" : "Ta-Da! entry";
 
   const result = await createEntry(
     {
       type: "tada",
-      name: title.value.trim() || "Ta-Da! entry",
+      name: title.value.trim() || fallbackTitle,
       category: tadaCategory.value,
       subcategory: tadaSubcategory.value || null,
-      emoji: customEmoji.value || "⚡",
+      emoji: displayEmoji.value,
       notes: notes.value.trim() || undefined,
       data: {},
       tags: [tadaCategory.value, tadaSubcategory.value].filter(
@@ -350,9 +431,25 @@ async function submitEntry() {
 
   // Only celebrate if save succeeded
   if (result) {
+    if (pendingPhotos.value.length > 0) {
+      const filesToUpload = pendingPhotos.value.map((p) => p.file);
+      const { failed } = await uploadPhotosForEntry(result.id, filesToUpload);
+      if (failed > 0) {
+        showError(
+          `${failed} ${failed === 1 ? "photo" : "photos"} failed to upload`,
+        );
+      }
+      for (const p of pendingPhotos.value) {
+        URL.revokeObjectURL(p.previewUrl);
+      }
+      pendingPhotos.value = [];
+    }
+
     title.value = "";
     notes.value = "";
-    customEmoji.value = "⚡";
+    customEmojiOverride.value = "";
+    showDetailsInput.value = false;
+    showCategoryDrawer.value = false;
     celebrate();
   }
 }
@@ -543,18 +640,18 @@ function handleReRecord() {
 </script>
 
 <template>
-  <div class="max-w-lg mx-auto">
-    <!-- Page header with Ta-Da! branding and mic button -->
-    <div class="flex items-center justify-between mb-6">
-      <div class="flex items-center gap-4">
+  <div class="max-w-lg mx-auto space-y-6">
+    <!-- Lean v0.8 Page Header -->
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
         <NuxtLink
           to="/"
           aria-label="Go back"
-          class="p-2 -ml-2 rounded-lg text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-700"
+          class="p-2 -ml-2 rounded-xl text-text-light-muted dark:text-text-dark-muted hover:bg-pearl-mist dark:hover:bg-cosmic-indigo transition-colors"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            class="h-6 w-6"
+            class="h-5 w-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -567,38 +664,47 @@ function handleReRecord() {
             />
           </svg>
         </NuxtLink>
-        <img src="/icons/tada-logotype.png" alt="TA-DA" class="h-12 w-auto" />
+        <img src="/icons/tada-logotype.png" alt="TA-DA" class="h-10 w-auto" />
       </div>
 
-      <!-- Green mic button (hidden when voice panel is shown) -->
-      <button
-        v-if="!showVoicePanel"
-        type="button"
-        class="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center shadow-lg transition-all hover:scale-105"
-        title="Voice input"
-        @click="handleMicClick"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="h-5 w-5"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
+      <div class="flex items-center gap-2">
+        <NuxtLink
+          to="/tada/history"
+          class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/80 dark:bg-cosmic-indigo/80 border border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light dark:hover:border-gold-dark hover:text-gold-light dark:hover:text-gold-dark transition-colors"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
-          />
-        </svg>
-      </button>
+          History
+        </NuxtLink>
+
+        <!-- Green mic button (hidden when voice panel is shown) -->
+        <button
+          v-if="!showVoicePanel"
+          type="button"
+          class="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center shadow-md transition-all hover:scale-105"
+          title="Voice input"
+          @click="handleMicClick"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
+            />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- Voice Panel (shown when recording) -->
     <div
       v-if="showVoicePanel"
-      class="mb-6 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-yellow-50 dark:border-amber-700 dark:from-amber-900/20 dark:to-yellow-900/20 p-4"
+      class="rounded-2xl border border-gold-light/30 dark:border-gold-dark/30 bg-white/85 dark:bg-cosmic-indigo/90 p-4 shadow-sm"
     >
       <div class="flex justify-center">
         <VoiceRecorder
@@ -612,50 +718,245 @@ function handleReRecord() {
       </div>
     </div>
 
-    <!-- Main Ta-Da Entry Area -->
+    <!-- Single-Screen Ta-Da Capture Card -->
     <form
-      class="bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 dark:from-amber-900/30 dark:via-yellow-900/20 dark:to-orange-900/20 rounded-2xl p-6 border-2 border-amber-200 dark:border-amber-700 shadow-lg space-y-6"
+      class="rounded-2xl bg-white/90 dark:bg-cosmic-indigo/90 border border-gold-light/35 dark:border-gold-dark/35 p-5 shadow-md space-y-4"
       @submit.prevent="submitEntry"
     >
-      <!-- Large Emoji + Title Input - The Hero Section -->
-      <div v-if="!multiTadaMode">
-        <!-- Clickable Emoji -->
-        <div class="flex justify-center mb-4">
+      <!-- Single Ta-Da Hero -->
+      <div v-if="!multiTadaMode" class="space-y-4">
+        <!-- Generous Hero Emoji (defaults to ⚡; customisation optional) -->
+        <div class="flex flex-col items-center gap-1">
           <button
             type="button"
-            class="text-7xl hover:scale-110 transition-transform cursor-pointer p-2 rounded-2xl hover:bg-amber-100/50 dark:hover:bg-amber-800/30"
-            title="Click to change emoji"
-            @click="openEmojiPicker"
+            class="group relative flex flex-col items-center gap-1 p-2 rounded-2xl hover:bg-pearl-base dark:hover:bg-cosmic-void/60 transition-all"
+            title="Tap to customise emoji (optional)"
+            @click="openEmojiPicker('tada')"
           >
-            {{ customEmoji }}
+            <span
+              class="text-7xl leading-none select-none group-hover:scale-110 transition-transform duration-150"
+            >
+              {{ displayEmoji }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-pearl-mist dark:bg-cosmic-void/80 text-text-light-muted dark:text-text-dark-muted group-hover:text-gold-light dark:group-hover:text-gold-dark border border-text-light-muted/15 dark:border-text-dark-muted/20 transition-colors"
+            >
+              ✎ Change
+            </span>
+          </button>
+          <button
+            v-if="customEmojiOverride"
+            type="button"
+            class="text-[11px] font-medium text-text-light-muted dark:text-text-dark-muted hover:text-gold-light dark:hover:text-gold-dark transition-colors"
+            @click="customEmojiOverride = ''"
+          >
+            ↺ Reset to ⚡
           </button>
         </div>
 
-        <!-- Textarea for multiple ta-das (each line = one ta-da) -->
+        <!-- Headline Input (each line becomes a Ta-Da if multi-line) -->
         <textarea
           id="title"
           v-model="title"
-          placeholder="What did you accomplish?&#10;&#10;Tip: Enter one per line for multiple!"
-          rows="3"
-          class="w-full px-4 py-4 text-xl font-bold text-center rounded-xl border-2 border-amber-300 dark:border-amber-600 bg-white/80 dark:bg-stone-800/80 text-stone-800 dark:text-stone-100 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:ring-4 focus:ring-amber-400/50 dark:focus:ring-amber-500/50 focus:border-amber-400 dark:focus:border-amber-500 resize-none"
+          placeholder="What did you accomplish? (one per line for multiple)"
+          rows="2"
+          class="w-full px-4 py-3.5 text-lg font-bold text-center rounded-2xl border border-gold-light/40 dark:border-gold-dark/35 bg-pearl-base/80 dark:bg-cosmic-void/70 text-text-light-primary dark:text-text-dark-primary placeholder:text-text-light-muted/75 dark:placeholder:text-text-dark-muted/70 focus:outline-none focus:ring-2 focus:ring-gold-light dark:focus:ring-gold-dark focus:border-transparent resize-none"
           autofocus
           @blur="checkForMultipleTadas"
         />
 
-        <p class="text-center text-sm text-amber-600 dark:text-amber-400 mt-3">
-          Tap the emoji to customize it ☝️
-        </p>
+        <!-- Compact Single-Row Controls: Category · Type pill, Details toggle, Photo picker -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all"
+            :class="
+              showCategoryDrawer
+                ? 'bg-gold-highlight/30 dark:bg-gold-dark/20 border-gold-light dark:border-gold-dark text-text-light-primary dark:text-gold-dark'
+                : 'bg-pearl-base dark:bg-cosmic-void/70 border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light/60 dark:hover:border-gold-dark/60'
+            "
+            @click="showCategoryDrawer = !showCategoryDrawer"
+          >
+            <span>{{ activeSubcategoryDef?.emoji || activeCategoryDef?.emoji || "✨" }}</span>
+            <span>{{ activeCategoryDef?.label || tadaCategory }}</span>
+            <span
+              v-if="activeSubcategoryDef"
+              class="text-text-light-muted dark:text-text-dark-muted"
+            >
+              · {{ activeSubcategoryDef.label }}
+            </span>
+            <span class="text-[10px] opacity-70">
+              {{ showCategoryDrawer ? "▲" : "▾" }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all"
+            :class="
+              showDetailsInput || notes.trim()
+                ? 'bg-lotus-teal/15 border-lotus-teal/50 text-lotus-teal'
+                : 'bg-pearl-base dark:bg-cosmic-void/70 border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-secondary dark:text-text-dark-secondary hover:border-lotus-teal/50'
+            "
+            @click="showDetailsInput = !showDetailsInput"
+          >
+            <span>📝</span>
+            <span>{{ notes.trim() ? "Details ✓" : "Details" }}</span>
+          </button>
+
+          <PhotoPickerStrip
+            v-model="pendingPhotos"
+            compact
+            :disabled="isSubmitting || isUploadingPhotos"
+          />
+        </div>
+
+        <!-- Collapsible Category -> Type Drawer (matches v0.8 Sessions & Tally hierarchy) -->
+        <Transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="opacity-0 -translate-y-1"
+          enter-to-class="opacity-100 translate-y-0"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100 translate-y-0"
+          leave-to-class="opacity-0 -translate-y-1"
+        >
+          <div
+            v-if="showCategoryDrawer"
+            class="rounded-2xl bg-pearl-base/90 dark:bg-cosmic-void/75 border border-text-light-muted/15 dark:border-text-dark-muted/20 p-3.5 space-y-3"
+          >
+            <!-- Level 1: Category tiles -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted">
+                  Category
+                </span>
+                <button
+                  type="button"
+                  class="text-[11px] font-semibold text-gold-light dark:text-gold-dark hover:underline"
+                  @click="showCategoryDrawer = false"
+                >
+                  Done
+                </button>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                <button
+                  v-for="cat in tadaCategoryOptions"
+                  :key="cat.value"
+                  type="button"
+                  class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-semibold border transition-all"
+                  :class="
+                    tadaCategory === cat.value
+                      ? 'bg-gold-highlight/30 dark:bg-gold-dark/20 border-gold-light dark:border-gold-dark text-text-light-primary dark:text-gold-dark shadow-xs'
+                      : 'bg-white/75 dark:bg-cosmic-indigo/60 border-text-light-muted/15 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light/50'
+                  "
+                  @click="selectCategory(cat.value)"
+                >
+                  <span class="text-xl leading-none">{{ cat.emoji }}</span>
+                  <span class="truncate max-w-full">{{ cat.label }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Level 2: Nested <Category> type tray + inline Add type -->
+            <div
+              class="rounded-xl bg-white/75 dark:bg-cosmic-indigo/65 border border-text-light-muted/15 dark:border-text-dark-muted/20 p-3 space-y-2"
+            >
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lotus-teal">
+                  {{ activeCategoryDef?.label || tadaCategory }} type
+                </span>
+                <button
+                  v-if="tadaSubcategory"
+                  type="button"
+                  class="text-[11px] text-text-light-muted dark:text-text-dark-muted hover:text-text-light-primary dark:hover:text-text-dark-primary"
+                  @click="tadaSubcategory = ''"
+                >
+                  Clear
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="subcat in tadaSubcategoryOptions"
+                  :key="subcat.value"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all"
+                  :class="
+                    tadaSubcategory === subcat.value
+                      ? 'bg-lotus-teal/20 border-lotus-teal text-lotus-teal'
+                      : 'bg-pearl-base/80 dark:bg-cosmic-void/70 border-text-light-muted/15 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-lotus-teal/50'
+                  "
+                  @click="selectSubcategory(subcat.value)"
+                >
+                  <span>{{ subcat.emoji }}</span>
+                  <span>{{ subcat.label }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border border-dashed border-lotus-teal/50 text-lotus-teal hover:bg-lotus-teal/10 transition-colors"
+                  @click="showAddTypeRow = !showAddTypeRow"
+                >
+                  ＋ Add type
+                </button>
+              </div>
+
+              <!-- Inline add custom type -->
+              <div
+                v-if="showAddTypeRow"
+                class="flex items-center gap-2 pt-1.5 border-t border-text-light-muted/15 dark:border-text-dark-muted/20"
+              >
+                <button
+                  type="button"
+                  class="w-9 h-9 rounded-xl bg-pearl-base dark:bg-cosmic-void border border-text-light-muted/25 dark:border-text-dark-muted/25 flex items-center justify-center text-lg hover:border-gold-light shrink-0"
+                  title="Pick emoji for new type"
+                  @click="openEmojiPicker('new-type')"
+                >
+                  {{ newTypeEmoji }}
+                </button>
+                <input
+                  v-model="newTypeName"
+                  type="text"
+                  placeholder="New type name…"
+                  class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs bg-pearl-base dark:bg-cosmic-void border border-text-light-muted/25 dark:border-text-dark-muted/25 text-text-light-primary dark:text-text-dark-primary focus:outline-none focus:ring-2 focus:ring-lotus-teal"
+                  @keydown.enter.prevent="handleCreateNewType"
+                >
+                <button
+                  type="button"
+                  :disabled="!newTypeName.trim() || isSavingNewType"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold bg-lotus-teal text-cosmic-void disabled:opacity-40 shrink-0"
+                  @click="handleCreateNewType"
+                >
+                  {{ isSavingNewType ? "…" : "Add" }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </Transition>
+
+        <!-- Collapsible Details Textarea -->
+        <div v-if="showDetailsInput || notes.trim()">
+          <textarea
+            id="notes"
+            ref="notesTextarea"
+            v-model="notes"
+            rows="3"
+            placeholder="Add any details you want to remember…"
+            class="journal-textarea w-full px-4 py-3 rounded-xl border border-text-light-muted/20 dark:border-text-dark-muted/25 bg-pearl-base/70 dark:bg-cosmic-void/60 text-text-light-primary dark:text-text-dark-primary placeholder:text-text-light-muted/70 dark:placeholder:text-text-dark-muted/60 focus:outline-none focus:ring-2 focus:ring-gold-light dark:focus:ring-gold-dark transition-all"
+            @input="autoGrow"
+          />
+        </div>
       </div>
 
       <!-- Multi Ta-Da Mode: List of items to save -->
       <div v-else class="space-y-3">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-lg font-bold text-amber-700 dark:text-amber-300">
-            ⚡ {{ multiTadaList.length }} Ta-Das Ready!
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-base font-bold text-gold-light dark:text-gold-dark">
+            ⚡ {{ multiTadaList.length }} Ta-Das Ready
           </span>
           <button
             type="button"
-            class="text-sm text-stone-500 hover:text-stone-700 dark:hover:text-stone-300"
+            class="text-xs font-semibold text-text-light-muted dark:text-text-dark-muted hover:text-text-light-primary dark:hover:text-text-dark-primary"
             @click="exitMultiMode"
           >
             ← Back to single
@@ -665,14 +966,14 @@ function handleReRecord() {
         <div
           v-for="(tada, index) in multiTadaList"
           :key="index"
-          class="bg-white/60 dark:bg-stone-800/60 rounded-lg p-3 space-y-2"
+          class="bg-pearl-base/80 dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 rounded-xl p-3 space-y-2"
         >
           <div class="flex items-center gap-2">
             <span class="text-2xl">{{ tada.emoji }}</span>
             <input
               :value="tada.title"
               type="text"
-              class="flex-1 px-3 py-2 text-sm rounded-lg border border-amber-200 dark:border-amber-700 bg-white dark:bg-stone-800 text-stone-800 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+              class="flex-1 px-3 py-2 text-sm rounded-lg border border-text-light-muted/20 dark:border-text-dark-muted/25 bg-white dark:bg-cosmic-indigo text-text-light-primary dark:text-text-dark-primary focus:outline-none focus:ring-2 focus:ring-gold-light dark:focus:ring-gold-dark"
               @input="
                 (e) =>
                   updateListItem(index, (e.target as HTMLInputElement).value)
@@ -680,59 +981,41 @@ function handleReRecord() {
             />
             <button
               type="button"
-              class="p-1.5 text-stone-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20"
+              class="p-1.5 text-text-light-muted hover:text-red-500 rounded-lg hover:bg-red-500/10"
               title="Remove"
               @click="removeFromList(index)"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
+              ✕
             </button>
           </div>
           <!-- Per-item category selector -->
-          <div class="ml-10 space-y-2">
-            <!-- Category buttons for this item -->
+          <div class="ml-9 space-y-1.5">
             <div class="flex flex-wrap gap-1">
               <button
                 v-for="cat in tadaCategoryOptions.slice(0, 5)"
                 :key="cat.value"
                 type="button"
-                class="px-2 py-0.5 rounded text-xs font-medium transition-colors"
+                class="px-2 py-0.5 rounded-full text-xs font-medium transition-colors"
                 :class="
                   tada.category === cat.value
-                    ? 'bg-amber-200 dark:bg-amber-800/50 text-amber-800 dark:text-amber-200'
-                    : 'bg-stone-100 dark:bg-stone-700 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-600'
+                    ? 'bg-gold-highlight/40 dark:bg-gold-dark/25 text-text-light-primary dark:text-gold-dark'
+                    : 'bg-white/70 dark:bg-cosmic-indigo/60 text-text-light-muted dark:text-text-dark-muted hover:text-text-light-primary'
                 "
                 @click="multiTadaList[index]!.category = cat.value"
               >
                 {{ cat.emoji }} {{ cat.label }}
               </button>
             </div>
-            <!-- Subcategory buttons based on selected category -->
-            <div
-              v-if="tada.category"
-              class="flex flex-wrap gap-1"
-            >
+            <div v-if="tada.category" class="flex flex-wrap gap-1">
               <button
-                v-for="subcat in getSubcategoriesForCategory(tada.category || tadaCategory)"
+                v-for="subcat in getMergedSubcategories(tada.category || tadaCategory)"
                 :key="subcat.slug"
                 type="button"
-                class="px-2 py-0.5 rounded text-xs font-medium transition-colors"
+                class="px-2 py-0.5 rounded-full text-xs font-medium transition-colors"
                 :class="
                   tada.subcategory === subcat.slug
-                    ? 'bg-amber-200 dark:bg-amber-800/50 text-amber-800 dark:text-amber-200'
-                    : 'bg-stone-100 dark:bg-stone-700 text-stone-500 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-600'
+                    ? 'bg-lotus-teal/20 text-lotus-teal'
+                    : 'bg-white/70 dark:bg-cosmic-indigo/60 text-text-light-muted dark:text-text-dark-muted'
                 "
                 @click="multiTadaList[index]!.subcategory = subcat.slug"
               >
@@ -743,112 +1026,49 @@ function handleReRecord() {
         </div>
       </div>
 
-      <!-- Category Selection (single mode only - multi mode has per-item selectors) -->
-      <div v-if="!multiTadaMode" class="space-y-4">
-        <!-- Category buttons -->
-        <div>
-          <label
-            class="block text-sm font-medium text-amber-700 dark:text-amber-300 mb-2"
-          >
-            Category
-          </label>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <button
-              v-for="cat in tadaCategoryOptions"
-              :key="cat.value"
-              type="button"
-              class="px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5 justify-center"
-              :class="
-                tadaCategory === cat.value
-                  ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500'
-                  : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
-              "
-              @click="tadaCategory = cat.value"
-            >
-              <span>{{ cat.emoji }}</span>
-              <span>{{ cat.label }}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Subcategory buttons (shown only when category has subcategories) -->
-        <div v-if="tadaSubcategoryOptions.length > 0">
-          <label
-            class="block text-sm font-medium text-amber-700 dark:text-amber-300 mb-2"
-          >
-            Subcategory
-          </label>
-          <div class="flex flex-wrap gap-2">
-            <button
-              v-for="subcat in tadaSubcategoryOptions"
-              :key="subcat.value"
-              type="button"
-              class="px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-              :class="
-                tadaSubcategory === subcat.value
-                  ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 ring-2 ring-amber-500'
-                  : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
-              "
-              @click="tadaSubcategory = subcat.value"
-            >
-              <span>{{ subcat.emoji }}</span>
-              <span>{{ subcat.label }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Notes (only in single mode) -->
-      <div v-if="!multiTadaMode">
-        <label
-          for="notes"
-          class="block text-sm font-medium text-amber-700 dark:text-amber-300 mb-2"
-        >
-          Details (optional)
-        </label>
-        <textarea
-          id="notes"
-          ref="notesTextarea"
-          v-model="notes"
-          rows="4"
-          placeholder="Add any details you want to remember..."
-          class="journal-textarea w-full px-5 py-4 rounded-xl border border-amber-200 dark:border-amber-700 bg-white/80 dark:bg-stone-800/80 text-stone-800 dark:text-stone-100 placeholder-amber-400/60 dark:placeholder-amber-500/60 focus:outline-none focus:ring-2 focus:ring-amber-400/50 focus:border-amber-300 dark:focus:border-amber-600 focus:bg-white dark:focus:bg-stone-800 transition-all duration-200"
-          @input="autoGrow"
-        />
-      </div>
-
-      <!-- Submit button with celebration styling -->
+      <!-- Primary Solar-Gold Capture Button -->
       <button
         type="submit"
         :disabled="
           isSubmitting ||
+          isUploadingPhotos ||
           (multiTadaMode
             ? multiTadaList.length === 0
-            : !title.trim() && !notes.trim())
+            : !title.trim() && !notes.trim() && pendingPhotos.length === 0)
         "
-        class="w-full py-4 px-4 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 disabled:from-stone-300 disabled:to-stone-300 dark:disabled:from-stone-600 dark:disabled:to-stone-600 text-white font-bold text-xl rounded-xl transition-all transform hover:scale-105 disabled:hover:scale-100 shadow-lg disabled:shadow-none flex items-center justify-center gap-3"
+        class="w-full py-3.5 px-4 rounded-2xl font-bold text-lg transition-all shadow-md flex items-center justify-center gap-2.5"
+        :class="
+          !isSubmitting &&
+          !isUploadingPhotos &&
+          (multiTadaMode
+            ? multiTadaList.length > 0
+            : title.trim() || notes.trim() || pendingPhotos.length > 0)
+            ? 'bg-gold-light dark:bg-gold-dark text-text-light-primary dark:text-cosmic-void hover:opacity-95 active:scale-[0.99]'
+            : 'bg-pearl-mist dark:bg-cosmic-void/50 text-text-light-muted dark:text-text-dark-muted cursor-not-allowed shadow-none'
+        "
       >
-        <span v-if="isSubmitting">Saving...</span>
+        <span v-if="isUploadingPhotos">Uploading photo…</span>
+        <span v-else-if="isSubmitting">Saving…</span>
         <template v-else-if="multiTadaMode">
-          <span class="text-3xl">⚡</span>
+          <span class="text-2xl leading-none">⚡</span>
           <span>Save {{ multiTadaList.length }} Ta-Das!</span>
         </template>
         <template v-else>
-          <span class="text-3xl">⚡</span>
+          <span class="text-2xl leading-none">{{ displayEmoji }}</span>
           <span>Ta-Da!</span>
         </template>
       </button>
     </form>
 
     <!-- Recent Ta-das Section -->
-    <div class="mt-8">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-semibold text-stone-700 dark:text-stone-200">
+    <div>
+      <div class="flex items-center justify-between px-1 mb-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted">
           Recent Ta-Das
         </h2>
         <NuxtLink
           to="/tada/history"
-          class="text-sm text-amber-600 dark:text-amber-400 hover:underline"
+          class="text-xs font-semibold text-gold-light dark:text-gold-dark hover:underline"
         >
           View all →
         </NuxtLink>
@@ -918,7 +1138,7 @@ function handleReRecord() {
           <div
             v-for="entry in group.entries"
             :key="entry.id"
-            class="flex items-center gap-3 rounded-xl p-3 border transition-all cursor-pointer"
+            class="rounded-xl p-3 border transition-all cursor-pointer space-y-2.5"
             :class="
               group.tier === 'archive'
                 ? 'bg-white/60 dark:bg-cosmic-indigo/55 border-text-light-muted/10 dark:border-text-dark-muted/15 opacity-85 hover:opacity-100 hover:border-gold-light/40'
@@ -926,41 +1146,51 @@ function handleReRecord() {
             "
             @click="handleRecentEntryClick(entry, $event)"
           >
-            <!-- Generous Emoji Tile -->
-            <div
-              class="flex-shrink-0 w-12 h-12 rounded-2xl bg-gold-highlight/30 dark:bg-gold-dark/15 border border-gold-light/25 dark:border-gold-dark/25 flex items-center justify-center text-3xl"
-            >
-              {{ entry.emoji || "⚡" }}
-            </div>
-
-            <!-- Content -->
-            <div class="flex-1 min-w-0">
-              <h3 class="font-semibold text-sm text-text-light-primary dark:text-text-dark-primary truncate">
-                {{ entry.name }}
-              </h3>
+            <div class="flex items-center gap-3">
+              <!-- Generous Emoji Tile -->
               <div
-                class="flex items-center gap-2 text-xs text-text-light-muted dark:text-text-dark-muted"
+                class="flex-shrink-0 w-12 h-12 rounded-2xl bg-gold-highlight/30 dark:bg-gold-dark/15 border border-gold-light/25 dark:border-gold-dark/25 flex items-center justify-center text-3xl"
               >
-                <span>{{ formatEntryTimestamp(new Date(entry.timestamp)) }}</span>
-                <span v-if="entry.subcategory">· {{ entry.subcategory }}</span>
+                {{ entry.emoji || "⚡" }}
               </div>
+
+              <!-- Content -->
+              <div class="flex-1 min-w-0">
+                <h3 class="font-semibold text-sm text-text-light-primary dark:text-text-dark-primary truncate">
+                  {{ entry.name }}
+                </h3>
+                <div
+                  class="flex items-center gap-2 text-xs text-text-light-muted dark:text-text-dark-muted"
+                >
+                  <span>{{ formatEntryTimestamp(new Date(entry.timestamp)) }}</span>
+                  <span v-if="entry.subcategory">· {{ entry.subcategory }}</span>
+                </div>
+              </div>
+
+              <!-- Arrow -->
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5 text-text-light-muted dark:text-text-dark-muted flex-shrink-0"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
             </div>
 
-            <!-- Arrow -->
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-5 w-5 text-text-light-muted dark:text-text-dark-muted flex-shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
+            <!-- Photo thumbnails (if any) -->
+            <AttachmentGallery
+              v-if="attachmentsByEntry[entry.id]?.length"
+              :attachments="attachmentsByEntry[entry.id]"
+              strip
+              class="pl-[60px]"
+            />
           </div>
         </div>
       </div>
@@ -993,7 +1223,11 @@ function handleReRecord() {
     <!-- Emoji Picker Component -->
     <EmojiPicker
       v-model="showEmojiPicker"
-      entry-name="this Ta-Da!"
+      :entry-name="
+        emojiPickerMode === 'new-type'
+          ? newTypeName || 'New type'
+          : title || 'this Ta-Da!'
+      "
       @select="handleEmojiSelect"
     />
 

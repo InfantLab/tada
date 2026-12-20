@@ -27,9 +27,9 @@ Six months of daily use say the plumbing is fine and the surface isn't. The home
 - **Honest offline.** The queue exists; the UI doesn't say so. Needed: a quiet, persistent "offline" indicator in the layout; pages that fail to load say "you're offline, showing what's cached" instead of going blank or spinning; edits and deletes (not just creates) either queue or say plainly that they need a connection.
 - **Better resume after a freeze.** The crash-recovery modal ("save 34 min and complete / resume / discard") works but is confusing when the app was merely backgrounded. Resume silently when the draft is recent and the session is plausibly still running; ask only when it is genuinely ambiguous.
 
-### Timeline (home)
+### Timeline (home) — done (Dec 2026, unreleased)
 
-The timeline itself — including each day's interactive `TimelineStrip` — works and stays. The section above it doesn't. Interactive mockup locked in at `design/proposals/v0.8-alt-home-and-sessions.html`.
+The timeline itself — including each day's interactive `TimelineStrip` — works and stays. The section above it is now rebuilt (`RollingWeekGlance`, `RhythmDeck`, `TimelineFilterSheet`, and shared `timePassage.ts` chapter/gap dividers):
 
 - **Keep the TA-DA! logo** top-left in a lean single-row header alongside the quiet offline pill (when disconnected) and a single search/filter icon.
 - **Hide the filters.** Zoom toggle, category filter and search collapse behind that one button in the header. Default view is just the glance card, rhythms deck, and timeline.
@@ -39,28 +39,28 @@ The timeline itself — including each day's interactive `TimelineStrip` — wor
 - **Actionable rhythms deck.** One compact horizontal row (~76px) showing up to the top 4 rhythms (quiet rhythms needing a gentle nudge first, then most active), each with emoji, 7-day chain, gentle state ("3 days quiet"), and a direct one-tap ▶ launch button.
 - **Keep each day's daily `TimelineStrip`** under every date heading in the feed, interactive (tap an emoji to highlight/jump to its entry card). Ourmoji banner and onboarding card stay as self-gating extras.
 
-### Sessions
+### Sessions — done (Dec 2026, unreleased)
 
-Interactive mockup locked in at `design/proposals/v0.8-alt-home-and-sessions.html`.
+Shipped with `PresetDock`, preset-owned `PresetSettingsDrawer` below the timer on both mobile and web, separated Category → Type selection, visual bell track, and quiet freeze recovery (`useSessionRecovery`).
 
 - **Responsive preset dock on top.** Large icon tiles using each preset's real category/subcategory emoji (no more identical `⏱️`): 5 pinned favourites + `More` on phone, expanding to 8+ across on tablet and desktop.
 - **Settings clearly belong to the chosen preset**: preset chosen first, its settings tucked beneath it as "<Preset> settings", collapsed by default on mobile (side-by-side on desktop), with an explicit "Update <preset> / Save new" bar when tweaked.
 - **Less homework in the settings:** category and activity as emoji chips, open-ended vs. timed blocks with a tactile stepper + visual bell-track preview, and bells as tappable sound chips with audio preview.
 
-### Tally
+### Tally — done (Dec 2026, unreleased)
+
+Shipped with emoji-first `ActionDock`, circular `PlayfulCounter`, Category → nested Type tray with inline `＋ Add type`, canonical name normalisation, photo capture, and time-passage chapters.
 
 - **Lead with your regular actions** as big tap targets (the shortcuts that exist now, made primary); typing a name or voice is the fallback.
 - **A more playful counter** — big number with tap/hold/swipe to change, instead of a form field.
 - **Inline subcategory creation** right inside Tally's new-type panel (people tally all kinds of things) + **canonical name normalisation** so punctuation/hyphen variants (`press-ups` vs `press ups`) don't split counts or duplicate shortcuts across history and rhythms.
 - Photos (see below).
 
-### Moments
+### Moments & Photos — photos done (Dec 2026, unreleased)
 
 Already the nicest screen; keep it simple.
 
-- **Photos on moments.** One or a few photos attached to a single moment (a moment of journaling, not a whole journal). Then the same on tallies, and anywhere else it is cheap.
-  - Already there: an `attachments` table in the schema, an `AttachmentGallery` on the entry page, and an `AttachmentPlaceholder` ("coming soon") in the quick-entry modal.
-  - Missing: an upload endpoint, storage, thumbnails, and the picker. Keep it single-user simple: files on the existing `/data` volume (already persisted by CapRover and backed up with the DB), resized and thumbnailed on upload, served through an authenticated route. Capacitor Camera plugin on Android, `<input type="file" accept="image/*" capture>` on web. Offline: queue the photo with the entry, or say it needs a connection (decide during build).
+- **Photos across Moments, Tallies, Ta-Da!, Quick Entry, Entry Edit, and Timeline — done.** Client-side `<canvas>` resizing (1600px JPEG + 400px thumbnail), authenticated multipart upload/list/stream/delete routes (`/api/attachments`), persistent storage beside SQLite (`/data/uploads/<userId>/`), `PhotoPickerStrip`, and upgraded `AttachmentGallery` with lightbox and card strips.
 
 ### Rhythms
 
