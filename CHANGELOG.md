@@ -7,15 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+## [0.8.0] - 2026-12-20
 
-- **Dream voice capture on Android**: the app now records first and transcribes with Whisper afterwards, instead of running live speech recognition at the same time (Android lets only one thing hold the microphone, which broke the capture). The "too short" check now compares milliseconds correctly.
-- **Session bells ring once**: when the phone's scheduled notifications own the bells, the page no longer plays them as well.
-- **Invisible buttons on touch screens**: the day-timeline style switch (which silently flipped every strip to the minimal style when tapped by accident) now only appears on devices with a mouse; the remove-attachment and remove-subcategory buttons are now always visible on touch screens instead of invisible but tappable.
+### Theme: Look and Feel + Photos
+
+Every main screen fits cleanly on a single phone screen, leads with big emoji tap targets instead of dropdowns and walls of numbers, and brings photo attachments across Moments, Ta-Da!, Tallies, and Timeline.
+
+### Added
+
+- **Home 7-day Glance & Rhythms Deck**: rolling last-7-days card toggling live between an organic Tidepool emoji cloud and 7 stacked daily `TimelineStrip` rows; horizontal actionable `RhythmDeck` (up to 4 rhythms, gentle nudges first, one-tap `▶` launch); single-button `TimelineFilterSheet` in the header; quiet `Offline` indicator pill.
+- **Photo attachments everywhere**: attach up to 4 photos to Moments, Ta-Da! wins, Tallies, Quick Entry, and Entry Edit (including photo-only Moments and Ta-Da! wins). Client-side `<canvas>` resizing (1600px JPEG + 400px thumbnail), persistent storage beside SQLite (`/data/uploads/<userId>/`), authenticated `/api/attachments` upload/list/stream/delete routes with magic-byte validation, and upgraded `AttachmentGallery` with lightbox and inline card strips.
+- **Sessions Preset Dock & preset-owned settings**: responsive visual emoji dock (6 slots + More on phone, all presets on tablet/desktop), collapsible `<Preset> settings` drawer sitting cleanly below the timer with separated Category → nested Type selection, visual bell track, sound previews, and calm freeze/background recovery.
+- **Tally Action Dock & Playful Counter**: emoji-first `ActionDock` with `＋ New` and Manage drawer, circular `PlayfulCounter` (tap `+1`, swipe left/right, hold `−`/`+`, quick-jump chips, exact edit), inline `＋ Add type` subcategory creation persisted via `user_preferences.custom_categories`, and canonical activity key normalisation (`press-ups` / `press ups`).
+- **Single-screen Ta-Da! & spruced-up Moments**: Ta-Da! always defaults to `⚡` (customisation optional) with collapsible Category · Type & Details, card-corner green mic button, and full inline history + `Total Accomplishments` splash (`/tada/history` redirects to `/tada`). Moments gets 4 emoji-first flavour tiles, optional custom emoji, and dream badge fixes.
+- **Living-season Rhythms**: condensed `RhythmCard` strip with 14-day rolling pulse bars, `In flow` / `Gentle nudge` / collapsed `Resting` drawer (14+ days quiet), one-tap `▶` launch, and full charts/heatmaps one tap deeper; `GET /api/rhythms` returns `recentDays` and `daysSinceLastActivity` in a single call.
+- **Unified time-passage cues**: shared `app/utils/timePassage.ts` chapter headings (`Today`, `Yesterday`, `March 2026`), `⏳` gap dividers across 4+ day jumps, and subtle archive recede across Timeline, Tally, Moments, and Ta-Da!.
 
 ### Changed
 
+- **Tailwind CSS v4**: migrated from `@nuxtjs/tailwindcss` v3 to `tailwindcss@4.3.5` + `@tailwindcss/vite`, moving all Ta-Da! design tokens and dark-mode variants into `app/assets/css/main.css`.
+- **Faster Windows dev startup**: `@nuxt/devtools` disabled by default (opt-in via `NUXT_DEVTOOLS=true`) and `android/` + `.output/` excluded from dev watchers.
+- **Help, docs & screenshots**: updated `help.vue`, `ContextualHelpPanel.vue`, `WhatsNewOverlay.vue`, `README.md`, `AGENTS.md`, `docs/modules/*.md`, and captured fresh dark-mode v0.8 screenshots.
 - Docs reorganised: one product roadmap at `ROADMAP.md`, release notes in `docs/releases/`, shipped feature specs in `docs/specs/`, old plans and reports in `docs/archive/`.
+
+### Fixed
+
+- **Wall-clock session start times**: timed sessions (and offline-queued entries) now stamp their true start time on the client rather than when Stop or Sync runs.
+- **Dream voice capture on Android**: the app now records first and transcribes with Whisper afterwards, instead of running live speech recognition at the same time (Android lets only one thing hold the microphone, which broke the capture). The "too short" check now compares milliseconds correctly.
+- **Session bells ring once**: when the phone's scheduled notifications own the bells, the page no longer plays them as well.
+- **Invisible buttons on touch screens**: the day-timeline style switch (which silently flipped every strip to the minimal style when tapped by accident) now only appears on devices with a mouse; the remove-attachment and remove-subcategory buttons are now always visible on touch screens instead of invisible but tappable.
 
 ### Removed
 

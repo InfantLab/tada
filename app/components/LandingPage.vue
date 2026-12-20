@@ -15,7 +15,7 @@ const features = [
   {
     icon: "💭",
     title: "Moments",
-    description: "Journal dreams, ideas, and reflections. Notice the magic in everyday life.",
+    description: "Capture dreams, magic, gratitude, reflections, and photos in one calm space.",
   },
   {
     icon: "📊",

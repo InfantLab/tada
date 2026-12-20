@@ -73,13 +73,25 @@ const faqs: FAQ[] = [
     category: "Timeline",
     question: "What is the timeline?",
     answer:
-      "Everything you've captured, in one place. The timeline shows your sessions, ta-das, moments, and tallies in chronological order. It's a celebration of what you've done — not a to-do list of what's left.",
+      "Everything you've captured, in one place. The timeline shows your sessions, ta-das, moments, and tallies grouped into clear time chapters (Today, Yesterday, Earlier this week, or by month) with visible time-gap dividers when you scroll across quieter spells. It's a celebration of what you've done — not a to-do list of what's left.",
+  },
+  {
+    category: "Timeline",
+    question: "What is the 7-day glance card at the top of Home?",
+    answer:
+      "A rolling look at your last 7 days with two live-toggleable views: a Tidepool emoji cloud (emojis sized by presence — tap one to filter) and 7 stacked daily timeline strips showing when in the day your practices happened. Switch between them anytime with the toggle in the corner.",
+  },
+  {
+    category: "Timeline",
+    question: "What is the Rhythms deck on Home?",
+    answer:
+      "Right beneath the 7-day glance, Home shows up to 4 rhythms — surfacing any rhythm that's been quiet for a few days with a gentle nudge alongside your most active practices. Tap the ▶ button on any card to jump straight into a session, tally, moment, or ta-da.",
   },
   {
     category: "Timeline",
     question: "What is the daily timeline strip?",
     answer:
-      "The colourful bar at the top of each day. Each block represents an entry, sized by duration and coloured by category — so you can see at a glance how your day unfolded. Tap any block to jump to that entry.",
+      "The colourful 24-hour bar under each day heading. Each block and emoji shows when an entry happened, sized by duration and coloured by category. Tap any emoji on the strip to highlight and scroll straight to that entry.",
   },
   {
     category: "Timeline",
@@ -89,21 +101,15 @@ const faqs: FAQ[] = [
   },
   {
     category: "Timeline",
-    question: "What are the zoom views?",
+    question: "How do I filter, search, or zoom the timeline?",
     answer:
-      "Use the Day / Week / Month / Year toggle to change how you see your history. Day shows individual entries. Week, Month, and Year show summaries — tap any period card to zoom in and see its details.",
+      "Tap the magnifying-glass filter button in the top-right header to open the filter sheet. From there you can switch between Day, Week, Month, and Year zoom views, search by text, filter by category, or narrow by date range — keeping the main screen uncluttered when you don't need filters.",
   },
   {
     category: "Timeline",
-    question: "How do I filter the timeline?",
+    question: "How do I navigate between zoom views?",
     answer:
-      "Tap a category chip to filter by category — this works across all zoom views. In Day view you can also search by text and narrow by time range (Today, This week, This month, This year, or All time).",
-  },
-  {
-    category: "Timeline",
-    question: "How do I navigate between views?",
-    answer:
-      "In Year view, tap a year to see its months. Tap a month or week card to jump to the Day view for that period. Use the back button or zoom toggle to return to a wider view.",
+      "In Year view, tap a year to see its months. Tap a month or week card to jump straight to the Day view for that period. Open the filter button in the header to return to a wider zoom level.",
   },
   {
     category: "Timeline",
@@ -117,7 +123,13 @@ const faqs: FAQ[] = [
     category: "Ta-Da!",
     question: "What is a Ta-Da!?",
     answer:
-      "A Ta-Da! is the opposite of a to-do. It's an accomplishment you want to celebrate — big or small. Finished a painting, tidied the kitchen, shipped a feature? That's a Ta-Da!",
+      "A Ta-Da! is the opposite of a to-do. It's an accomplishment you want to celebrate — big or small. Finished a painting, tidied the kitchen, shipped a feature? That's a Ta-Da! Every Ta-Da! defaults to ⚡ so wins stand out immediately on your timeline, and you can tap the bolt to pick a custom emoji whenever you like.",
+  },
+  {
+    category: "Ta-Da!",
+    question: "Can I capture multiple Ta-Das or attach photos?",
+    answer:
+      "Yes! Enter one accomplishment per line to switch into multi-Ta-Da mode, or tap the microphone to speak several wins at once. You can also attach up to 4 photos (even a photo-only Ta-Da!) and expand Details or Category · Type only when you want them.",
   },
   {
     category: "Ta-Da!",
@@ -127,9 +139,9 @@ const faqs: FAQ[] = [
   },
   {
     category: "Ta-Da!",
-    question: "How do categories help with wins?",
+    question: "How do categories and types help with wins?",
     answer:
-      "Wins span all of life — work, health, creative projects, social connections. Use categories to see patterns in where you're thriving.",
+      "Wins span all of life — work, health, creative projects, social connections. Tap the Category · Type pill under the title to pick a life domain and specific type (or add a custom type inline) without cluttering the screen.",
   },
   {
     category: "Ta-Da!",
@@ -143,7 +155,13 @@ const faqs: FAQ[] = [
     category: "Moments",
     question: "What are moments?",
     answer:
-      "Dreams, magic, gratitude, and reflections. These quiet captures become treasures worth revisiting. There are four types: Magic, Dream, Gratitude, and Journal — plus any custom types you create.",
+      "Dreams, magic, gratitude, and reflections. These quiet captures become treasures worth revisiting. Pick one of four flavours — Journal, Magic, Dream, or Gratitude — and optionally customise its emoji by tapping the icon beside the title.",
+  },
+  {
+    category: "Moments",
+    question: "Can I attach photos to moments (and other entries)?",
+    answer:
+      "Yes! Tap 📷 Add photo to attach up to 4 photos to any Moment, Ta-Da!, Tally, or existing entry (photos are resized automatically for fast uploads). You can even save a photo-only Moment with no text. Tap any thumbnail in your timeline or list to open the full-screen lightbox.",
   },
   {
     category: "Moments",
@@ -155,7 +173,7 @@ const faqs: FAQ[] = [
     category: "Moments",
     question: "How does the dream journal work?",
     answer:
-      "Capture dreams as soon as you wake up — even fragments matter. Over time, patterns emerge. You can note how vivid or lucid the dream was to spot trends.",
+      "Select 🌙 Dream to capture dreams as soon as you wake up — even fragments matter. Rate how vivid the dream was (1–5 stars) and mark whether it was lucid so patterns emerge over time.",
   },
   {
     category: "Moments",
@@ -169,7 +187,7 @@ const faqs: FAQ[] = [
     category: "Sessions",
     question: "What are sessions?",
     answer:
-      "Timed practices like meditation, focused work, or creative flow. Start a timer, do your thing, and stop when you're done. The timer celebrates what you did, not what's left.",
+      "Timed practices like meditation, focused work, or creative flow. Pick a preset from the visual icon dock, start the timer, and stop when you're done. Sessions record the time you actually started (not just when you hit stop) and celebrate what you did, not what's left.",
   },
   {
     category: "Sessions",
@@ -179,15 +197,27 @@ const faqs: FAQ[] = [
   },
   {
     category: "Sessions",
+    question: "How do session presets and settings work?",
+    answer:
+      "Your favourite practices sit as quick icon tiles at the top of Sessions (6 slots on phone with a More drawer; all presets visible on tablet and desktop). Tap a preset to select it, then open the '<Preset> settings' drawer beneath the timer to adjust its category, activity type, duration, warm-up, or bells — and update that preset or save it as a new one.",
+  },
+  {
+    category: "Sessions",
+    question: "What happens if the app freezes or closes mid-session?",
+    answer:
+      "Ta-Da! keeps your session's wall-clock start time safe. If the app was only briefly backgrounded, it resumes quietly right where you were; if you return much later, it asks whether to keep going, save the elapsed time, or discard.",
+  },
+  {
+    category: "Sessions",
     question: "What are interval bells?",
     answer:
-      "Optional bells mark time without interrupting flow. Set a gentle chime every 10 minutes to maintain awareness, or practise in silence — it's your choice.",
+      "Optional bells mark time without interrupting flow. Set a gentle chime every 10 minutes to maintain awareness, preview each bell sound right in the settings drawer, or practise in silence — it's your choice.",
   },
   {
     category: "Sessions",
     question: "Why do bells seem delayed when I switch tabs?",
     answer:
-      "Browsers throttle background tabs to save battery. Your session still records accurately, but bells may fire late. For the best experience, keep Ta-Da! in the foreground during sessions. Consider using Do Not Disturb on your device.",
+      "Browsers throttle background tabs to save battery. Your session still records accurately, but web bells may fire late. On the Android app, native alarms fire reliably even with the screen locked. On web, keep Ta-Da! in the foreground or use Do Not Disturb.",
   },
   {
     category: "Sessions",
@@ -195,25 +225,19 @@ const faqs: FAQ[] = [
     answer:
       "Connect sessions to guided content. Ta-Da! auto-detects YouTube, Insight Timer, and Spotify links so you can revisit what you practised.",
   },
-  {
-    category: "Sessions",
-    question: "Can I save favourite timer setups?",
-    answer:
-      "Yes! Create session presets in Settings with your preferred duration, bells, and background audio. Name them meaningfully — 'Morning Sit', 'Pomodoro', 'Creative Flow' — then start one with a single tap.",
-  },
 
   // ── Tallies ─────────────────────────────────────────────
   {
     category: "Tallies",
     question: "What are tallies?",
     answer:
-      "Quick counts for exercises, habits, or anything you want to capture numerically. 10 push-ups, 3 glasses of water, 5 pages read — simple and friction-free.",
+      "Quick visual counts for exercises, habits, or anything you want to capture numerically. Tap a regular action in the emoji dock, dial in your count with the playful counter (tap to +1, swipe left/right, hold +/−, use quick-jump chips, or tap ✎ to type an exact number), optionally add a note or photo, and capture.",
   },
   {
     category: "Tallies",
-    question: "What are tally presets?",
+    question: "How do I add a new tally action or custom type?",
     answer:
-      "Create presets for activities you capture regularly. One tap to record 10 push-ups or a glass of water — no typing needed.",
+      "Tap '＋ New' in the Tally action dock to name your activity, pick its Category and Type (or create a brand-new Type inline with '＋ Add type'), customise its emoji, and save it straight to your dock. Spelling/hyphen variations like 'press-ups' and 'press ups' are automatically kept together.",
   },
   {
     category: "Tallies",
@@ -227,7 +251,13 @@ const faqs: FAQ[] = [
     category: "Rhythms",
     question: "What are rhythms?",
     answer:
-      "Rhythms are views of your entries — they show patterns over time without storing separate data. Deleting a rhythm never deletes your underlying sessions, tallies, moments, or ta-das.",
+      "Rhythms are views of your entries — they show living patterns over time without storing separate data. Each rhythm card shows a 14-day pulse strip, its current season (In flow, Gentle nudge, or Resting), and a ▶ button to launch straight into that practice. Tap any card to inspect full bar charts, year heatmaps, and chains.",
+  },
+  {
+    category: "Rhythms",
+    question: "What is the Resting drawer in Rhythms?",
+    answer:
+      "Any rhythm that's been quiet for 14 or more days tucks calmly into a collapsed 'Resting' drawer at the bottom instead of showing rows of empty charts. Open it whenever you feel like waking a practice back up — your history is still right there.",
   },
   {
     category: "Rhythms",
@@ -245,7 +275,7 @@ const faqs: FAQ[] = [
     category: "Rhythms",
     question: "What happens if I miss a day?",
     answer:
-      "Nothing dramatic. Your rhythm continues. You might see a small gap in the year view, but your accumulated experience and journey stage remain. We believe identity — 'I am a meditator' — matters more than an unbroken streak.",
+      "Nothing dramatic. Your rhythm continues. After a few quiet days you'll see a gentle nudge; after 14 quiet days it simply rests in the Resting drawer. Your accumulated experience and journey stage never go backward.",
   },
   {
     category: "Rhythms",
@@ -405,7 +435,7 @@ const faqs: FAQ[] = [
     category: "Site",
     question: "Does Ta-Da! work offline?",
     answer:
-      "Basic features work offline once the app is installed. Sessions continue recording even without a connection. Your entries will sync when you're back online.",
+      "Yes. When your connection drops, a quiet Offline pill appears in the header so you know you're viewing cached data. Sessions keep timing accurately, and new entries you create offline are queued with their original timestamp and synced automatically when you reconnect.",
   },
   {
     category: "Site",

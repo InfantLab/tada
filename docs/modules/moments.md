@@ -10,17 +10,15 @@ Dreams, ideas, gratitude, magic moments, reflections — the things worth rememb
 
 ## What it does
 
-- **Rich content** — Markdown-supported text for longer reflections
-- **Mood tracking** — 1-5 scale to notice emotional patterns over time
-- **Themes & tags** — Freeform categorization (e.g., "lucid", "flying" for dreams)
-- **Voice input** — Speak your thoughts; AI can extract ta-das from reflections
-- **Subcategories** — Dreams, gratitude, magic moments, journal entries, ideas
+- **Four emoji-first flavours** — Journal (`🪶`), Magic (`🪄`), Dream (`🌙`), and Gratitude (`🙏`), with optional custom emoji override on any moment
+- **Photo attachments** — Attach up to 4 photos per moment (or save a photo-only moment) with client-side resizing, thumbnails, and full-screen lightbox
+- **Dream details** — Vividness stars (1–5) and lucid toggle appear smoothly when `🌙 Dream` is selected
+- **Voice input** — Speak your thoughts; AI transcribes and can pull out ta-das from your reflections
+- **Time-passage history** — Recent moments grouped into clear time chapters with `⏳` gap dividers and inline photo strips
 
 ## Philosophy
 
-Moments exists because not everything in life is an accomplishment or a timed session. Some of the most important things — a vivid dream, a moment of unexpected joy, an idea that won't let go — are worth noticing precisely because they're fleeting.
-
-The mood tracking isn't prescriptive. It's a gentle prompt to check in with yourself, and over time it reveals patterns you might not have noticed otherwise.
+Moments exists because not everything in life is an accomplishment or a timed session. Some of the most important things — a vivid dream, a moment of unexpected joy, a quick photo worth keeping — are worth noticing precisely because they're fleeting.
 
 ## Module definition
 

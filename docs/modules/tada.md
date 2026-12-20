@@ -10,11 +10,11 @@ The namesake module. Ta-Da! inverts the todo list — instead of anxiety about w
 
 ## What it does
 
-- **Quick capture** — Type or speak your accomplishment
-- **Voice input** — AI extracts and structures multiple ta-das from natural speech ("I finished the report, cleaned the kitchen, and went for a run")
-- **Significance levels** — Minor, normal, or major (with escalating celebration effects)
-- **Celebration effects** — Confetti animation, sound effects, and encouraging messages
-- **Batch creation** — Voice input can create multiple ta-das from a single utterance
+- **Single-screen capture** — Big `⚡` hero emoji (default for all Ta-Da! wins so they stay unmistakable on the timeline; optional customisation via picker), headline input, and Solar Gold `Ta-Da!` button above the fold
+- **Collapsible Category · Type & Details** — Category tiles → nested `<Category> type` tray with inline `＋ Add type`, tucked behind a compact pill until needed
+- **Multi-line & voice batching** — Enter one accomplishment per line or speak naturally to create multiple ta-das at once
+- **Photo attachments** — Attach up to 4 photos (including photo-only Ta-Da! wins) with full-screen lightbox viewing
+- **Celebration effects** — Confetti animation, optional sound effects, and time-bucketed recent Ta-Da! history
 
 ## Philosophy
 

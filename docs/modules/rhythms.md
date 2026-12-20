@@ -10,17 +10,10 @@ Rhythms reimagines habit tracking. Instead of all-or-nothing streaks that snap o
 
 ## What it does
 
-- **Five chain types:**
-  - **Daily** — Consecutive days (for those who want it)
-  - **Weekly High (5x)** — 5+ days per week (most days)
-  - **Weekly Regular (3x)** — 3+ days per week (several times)
-  - **Weekly Target** — Cumulative minutes per week
-  - **Monthly Target** — Cumulative minutes per month
-- **Year tracker heatmap** — Visual overview of your year
-- **Journey stages** — Beginning → Building → Becoming → Being
-- **Identity-based messaging** — "You're becoming a meditator" not "You meditated 5 times"
-- **Multi-week visualization** — See consistency patterns over extended periods
-- **Graceful degradation** — When you're struggling, Rhythms tracks a more sustainable chain type
+- **Condensed living-season overview** — Each rhythm shows a generous emoji tile, honest seasonal state (**In flow**, **Gentle nudge**, or **Resting**), a **14-day rolling pulse strip**, and a direct one-tap `▶` launch button
+- **Resting drawer (14+ days quiet)** — Paused practices tuck quietly into a collapsed drawer at the bottom instead of showing empty zero-bar charts, ready whenever you return
+- **One tap deeper (full archaeology)** — Expand any rhythm for its 28-day bar chart, interactive year heatmap with clickable day popover + backfill, five graceful chain types (Daily, 5×/Week, 3×/Week, 1×/Week, 4×/Month), journey stages (Beginning → Being), and identity encouragement
+- **Shared Home `RhythmDeck`** — Uses the same `app/utils/rhythmState.ts` engine to surface up to 4 rhythms directly on the Home screen
 
 ## Philosophy
 
@@ -36,9 +29,10 @@ The journey stages (Beginning → Building → Becoming → Being) reflect ident
 
 | Path | Purpose |
 |------|---------|
-| `app/modules/rhythms/` | Rhythms module |
-| `app/pages/rhythms.vue` | Rhythms page |
-| `app/composables/useRhythms.ts` | Rhythm calculation logic |
+| `app/pages/rhythms.vue` | Rhythms overview & Resting drawer |
+| `app/components/rhythms/RhythmCard.vue` | Condensed pulse card + drill-down panel |
+| `app/utils/rhythmState.ts` | Shared living-season, emoji & launch helpers |
+| `app/composables/useRhythms.ts` | Rhythm state & progress API helpers |
 
 ---
 

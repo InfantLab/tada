@@ -13,7 +13,7 @@
  * copy below changes to announce something new — users who dismissed
  * the previous announcement will see the next one once.
  */
-const ANNOUNCEMENT_ID = "v0.6-celebrations-timelines";
+const ANNOUNCEMENT_ID = "v0.8-look-and-feel";
 
 const { shouldShowAnnouncement, acknowledgeAnnouncement } = useOnboarding();
 const router = useRouter();
@@ -89,21 +89,21 @@ function handleDismiss() {
           <div class="text-4xl mb-4">🎉</div>
 
           <h2 class="text-xl font-bold text-stone-800 dark:text-stone-100 mb-2">
-            New in Ta-Da!
+            Welcome to Ta-Da! v0.8
           </h2>
 
-          <p class="text-sm text-stone-600 dark:text-stone-300 mb-1">
-            <strong>Daily timeline bars</strong> — see how your day unfolded at a glance, colour-coded by category.
+          <p class="text-sm text-stone-600 dark:text-stone-300 mb-1.5">
+            <strong>Fresh look &amp; feel</strong> — rolling 7-day emoji cloud &amp; strips, actionable Rhythms deck, preset dock on Sessions, and a playful Tally counter.
           </p>
-          <p class="text-sm text-stone-600 dark:text-stone-300 mb-1">
-            <strong>Weekly Celebrations</strong> — a stats summary every Monday and a gentle nudge on Thursdays.
+          <p class="text-sm text-stone-600 dark:text-stone-300 mb-1.5">
+            <strong>Photo attachments</strong> — add up to 4 photos to any Moment, Ta-Da!, or Tally with a full-screen lightbox.
           </p>
           <p class="text-sm text-stone-600 dark:text-stone-300 mb-5">
-            Plus moments list fixes and a refreshed help page.
+            <strong>Living Rhythms</strong> — 14-day pulse strips, direct ▶ launch, and a calm Resting drawer for paused practices.
           </p>
 
-          <p class="text-sm text-stone-500 dark:text-stone-400 mb-5">
-            Want to turn them on?
+          <p class="text-sm text-stone-500 dark:text-stone-400 mb-4">
+            Want weekly celebration &amp; gentle nudge messages turned on too?
           </p>
 
           <div class="flex flex-col gap-2">

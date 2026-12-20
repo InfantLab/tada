@@ -38,11 +38,11 @@ See [docs/modules/](docs/modules/README.md) for in-depth documentation of each m
 
 <img src="design/screens/tada-screen-timeline.png" alt="Timeline view" width="280" align="right" />
 
-Your life at a glance. The Timeline is the home screen — a chronological view of everything you've noticed, with day/week/month/year zoom levels, infinite scroll, and category filtering.
+Your life at a glance. The home screen opens with a **rolling 7-day glance** (toggle live between an organic Tidepool emoji cloud and 7 stacked daily timeline strips), an **actionable Rhythms deck** with one-tap `▶` launch, and a chronological feed with interactive 24-hour day strips and clear time-passage chapters.
 
-Search with natural date parsing, see your journey badge celebrating accumulated hours, and watch patterns emerge over time.
+Filters, text search, and Day/Week/Month/Year zoom levels tuck cleanly behind a single button in the header.
 
-**Key features:** Multiple zoom levels, category filtering, journey badges, virtual scroll for performance
+**Key features:** Rolling 7-day Cloud/Strips glance, Home Rhythms deck, interactive daily strips, time-passage chapters & gap dividers, photo thumbnails, honest offline indicator
 
 <br clear="right"/>
 
@@ -52,9 +52,9 @@ Search with natural date parsing, see your journey badge celebrating accumulated
 
 <img src="design/screens/Tada-screen-tada.png" alt="Ta-Da! wins" width="280" align="right" />
 
-Celebrate accomplishments as they happen. From finishing a painting to calling a friend — every win deserves a moment of recognition.
+Celebrate accomplishments as they happen on one clean screen. Every Ta-Da! defaults to `⚡` so wins stand out immediately on your timeline, with optional emoji customisation, collapsible Category · Type & Details controls, and up to 4 photo attachments.
 
-Capture wins by typing or speaking naturally. Voice input uses AI to extract and structure multiple ta-das from a single sentence. Celebrations include confetti, sound effects, and significance levels (minor, normal, major).
+Capture wins by typing (one per line for multi-Ta-Da mode) or speaking naturally — voice input extracts and structures multiple ta-das from a single sentence.
 
 **Module:** `app/modules/entry-types/tada/` · **Type:** `tada`
 
@@ -66,9 +66,7 @@ Capture wins by typing or speaking naturally. Voice input uses AI to extract and
 
 <img src="design/screens/tada-screen-moments.png" alt="Moments journal" width="280" align="right" />
 
-A space for dreams, ideas, gratitude, and reflections. Moments captures the inner life — the things worth remembering that don't fit neatly into categories.
-
-Rich markdown content with mood tracking (1-5), freeform themes and tags, and voice input that can automatically extract ta-das from your reflections.
+A calm space for dreams, magic, gratitude, and reflections. Pick from four emoji-first flavours (Journal, Magic, Dream with vividness & lucid markers, or Gratitude), attach up to 4 photos (including photo-only moments) with full-screen lightbox viewing, or speak naturally with voice input that can also pull out ta-das from your reflections.
 
 **Module:** `app/modules/entry-types/moment/` · **Type:** `moment`
 
@@ -80,9 +78,9 @@ Rich markdown content with mood tracking (1-5), freeform themes and tags, and vo
 
 <img src="design/screens/tada-screen-timer.png" alt="Sessions timer" width="280" align="right" />
 
-A timer for meditation and focused practices. It counts up so that every second of practice is visible — and so you can keep going when you're in the right state. Set yourself six minutes, find your flow, and carry on to ten.
+A timer for meditation and focused practices. Pick a favourite from the responsive **visual Preset Dock**, start counting up from your true wall-clock start time, and adjust category, type, cadence, or interval bells in the preset-owned settings drawer below the timer.
 
-Supports unlimited and fixed duration modes, interval bells, warm-up countdown, customizable presets, and post-session voice reflection. Session recovery ensures you never lose a session if the app closes.
+Supports unlimited and timed blocks, warm-up countdown, bell previews, practice links, and quiet freeze/background recovery so you never lose a session.
 
 **Module:** `app/modules/entry-types/timed/` · **Type:** `timed`
 
@@ -94,9 +92,7 @@ Supports unlimited and fixed duration modes, interval bells, warm-up countdown, 
 
 <img src="design/screens/tada-screen-tally.png" alt="Tally counter" width="280" align="right" />
 
-Quick count tracking for anything discrete — push-ups, glasses of water, pages read, or any activity you want to count rather than time.
-
-Simple tap-to-increment interface with custom units, voice input for batch entries, and full integration with the timeline and rhythms system.
+Visual-first counting for anything discrete — press-ups, kettlebells, glasses of water, pages read. Lead with your regular actions in the emoji **Action Dock**, dial counts with the **Playful Counter** (tap, swipe, hold, quick-jump, or exact edit), add custom types inline, attach optional photos, or capture batches by voice.
 
 **Module:** `app/modules/entry-types/tally/` · **Type:** `tally`
 
@@ -108,16 +104,11 @@ Simple tap-to-increment interface with custom units, voice input for batch entri
 
 <img src="design/screens/tada-screen-rhythm.png" alt="Rhythms tracker" width="280" align="right" />
 
-Graceful chains that celebrate consistency without punishing breaks. Instead of brittle all-or-nothing streaks, Rhythms tracks natural patterns across five chain types:
+Graceful chains that celebrate consistency without punishing breaks. Overview cards show a **14-day rolling pulse strip**, living seasonal state (**In flow**, **Gentle nudge**, or tucked into a collapsed **Resting** drawer after 14+ quiet days), and a direct `▶` launch button.
 
-- **Daily** — Consecutive days
-- **Weekly High** — 5+ days per week
-- **Weekly Regular** — 3+ days per week
-- **Weekly/Monthly Target** — Cumulative minutes per period
+Tap any rhythm to drill into its 28-day bar chart, interactive year heatmap with day backfill, five graceful chain types (Daily, 5×/Week, 3×/Week, 1×/Week, 4×/Month), journey stages (Beginning → Being), and identity encouragement.
 
-Features year tracker heatmaps, journey stages (Beginning → Building → Becoming → Being), and identity-based encouragement.
-
-**Module:** `app/modules/rhythms/`
+**Module:** `app/pages/rhythms.vue` · `app/utils/rhythmState.ts`
 
 <br clear="right"/>
 
@@ -125,14 +116,15 @@ Features year tracker heatmaps, journey stages (Beginning → Building → Becom
 
 ## More Features
 
+- **📷 Photo Attachments** — Attach up to 4 photos to Moments, Ta-Da! wins, Tallies, and Quick Entries with automatic resizing, thumbnails, and lightbox
 - **🎤 Voice Input** — Speak naturally; AI extracts and structures entries automatically
 - **📥 CSV Import** — Import from Insight Timer and other apps with custom field mapping
 - **📤 Multi-Format Export** — JSON, CSV, Markdown, Obsidian (daily/weekly/monthly)
 - **🔄 Sync Providers** — Bidirectional sync with Obsidian vaults (extensible to other services)
 - **❓ Help System** — Searchable FAQ and contextual help panels
 - **📰 Blog** — Philosophy articles on mindful tracking
-- **📱 PWA** — Installable, works offline, feels native
-- **🔒 Self-Hosted** — Your data stays yours; Docker one-liner deployment
+- **📱 PWA & Android** — Installable PWA + Capacitor Android shell, honest offline queue, native bell alarms
+- **🔒 Self-Hosted** — Your data stays yours; Docker / CapRover one-liner deployment
 
 ### REST API v1
 

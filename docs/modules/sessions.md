@@ -10,14 +10,11 @@ Sessions is a timer for meditation and focused practices. It counts up rather th
 
 ## What it does
 
-- **Count-up timer** — Shows elapsed time so every second of practice is visible
-- **Unlimited mode** — No target, just practice for as long as feels right
-- **Fixed mode** — Set a target duration, but keep going if you're in the flow — six minutes becomes ten when the moment is right
-- **Interval bells** — Periodic chimes at configurable intervals
-- **Customizable presets** — Save your favourite timer configurations
-- **Session recovery** — If the app closes mid-session, your progress is preserved
-- **Post-session reflection** — Optional voice note after completing a session
-- **Quality rating** — 1-5 stars to track session quality over time
+- **Responsive Preset Dock** — Big emoji tiles for your regular practices (6 slots + More on phone; all presets visible on tablet and desktop)
+- **Preset-owned settings drawer** — Sits cleanly below the timer with clearly separated Category tiles → nested `<Category> type` tray, visual bell track, warm-up, sound previews, and explicit Update / Save New actions
+- **Count-up timer & true start time** — Records the wall-clock time you actually started and keeps counting up past target durations when you're in flow
+- **Calm freeze & background recovery** — Silently resumes recent backgrounded sessions and asks only when ambiguous
+- **Practice links & post-session voice reflection** — Auto-detects YouTube, Insight Timer, and Spotify links plus optional voice notes after finishing
 
 ## Philosophy
 

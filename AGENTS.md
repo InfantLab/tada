@@ -54,14 +54,14 @@ Types and categories are **open strings** — just use them, no enum changes nee
 | [design/ontology.md](design/ontology.md)     | Entry types, categories, emojis             |
 | [ROADMAP.md](ROADMAP.md)       | Feature roadmap by version                  |
 
-### Current Version: v0.5.0
+### Current Version: v0.8.0 (in progress, Tailwind CSS v4)
 
-See [ROADMAP.md](ROADMAP.md) for full details. Key features:
+See [ROADMAP.md](ROADMAP.md) and [design/decisions.md](design/decisions.md) for full details. Key features:
 
-- Voice input across all entry pages (Ta-Da!, Moments, Tally, Sessions)
-- Magic moments capture
-- Practice links for sessions
-- 361+ unit tests passing
+- v0.8.0 look & feel: rolling 7-day Cloud/Strips glance, Home RhythmDeck, Filter sheet, responsive Sessions PresetDock & preset-owned settings drawer, visual Tally ActionDock & PlayfulCounter, single-screen Ta-Da! (`⚡` default), spruced-up Moments, and living-season Rhythms with 14-day pulse strips + Resting drawer
+- Photo attachments across Moments, Ta-Da!, Tallies, Quick Entry, Entry Edit, and Timeline (`/data/uploads/<userId>/`, client-side resizing + thumbnails, lightbox)
+- Unified time-passage chapters & `⏳` gap dividers across all chronological lists (`app/utils/timePassage.ts`)
+- Voice input across all entry pages (Ta-Da!, Moments, Tally, Sessions) + Capacitor Android shell & offline queue
 
 ---
 

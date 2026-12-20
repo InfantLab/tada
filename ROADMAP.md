@@ -2,7 +2,7 @@
 
 What's coming next. For what shipped, see [CHANGELOG.md](CHANGELOG.md) and the individual release notes.
 
-**Current:** v0.7.5 (web + native Android, Nov 2026), used daily by one person | **Next:** v0.8.0 — new look and feel, *before* any alpha testers | **Then:** v0.9.0 — features
+**Current:** v0.8.0 (web + native Android, Dec 2026) | **Remaining v0.8.x polish:** `/categories` overhaul & Settings audit | **Then:** v0.9.0 — features & alpha testers
 
 ---
 
@@ -62,10 +62,10 @@ Already the nicest screen; keep it simple.
 
 - **Photos across Moments, Tallies, Ta-Da!, Quick Entry, Entry Edit, and Timeline — done.** Client-side `<canvas>` resizing (1600px JPEG + 400px thumbnail), authenticated multipart upload/list/stream/delete routes (`/api/attachments`), persistent storage beside SQLite (`/data/uploads/<userId>/`), `PhotoPickerStrip`, and upgraded `AttachmentGallery` with lightbox and card strips.
 
-### Rhythms
+### Rhythms — done (Dec 2026, unreleased)
 
-- **A condensed visual language** for rhythms you are building: one line or tile per rhythm (emoji + chain + seasonal state such as building / steady / resting), with the current stats moved one tap deeper. Dying rhythms shown as quiet, not as rows of empty numbers.
-- The same component feeds the home-page rhythms widget.
+- **Condensed living-season cards** (`RhythmCard` + shared `rhythmState.ts` with Home's `RhythmDeck`): generous emoji tile (custom → Type → Category → `⚡` for Ta-Da!), honest seasonal state (`In flow` / `Gentle nudge` / `Resting`), 14-day rolling pulse strip, and direct one-tap `▶` launch.
+- **Resting drawer (14+ days quiet):** Dormant rhythms tuck quietly into a collapsed "Resting" section at the bottom instead of displaying empty zero-bar charts; tapping any rhythm opens the full archaeology drill-down (28-day bar chart, year heatmap + day popover/backfill, chain tabs, encouragement).
 
 ### Settings & Categories
 

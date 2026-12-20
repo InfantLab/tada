@@ -10,11 +10,11 @@ Some activities are better counted than timed. Push-ups, glasses of water, pages
 
 ## What it does
 
-- **Tap to count** — Minimal friction counter interface
-- **Custom units** — Reps, glasses, pages, or any unit you define
-- **Voice input** — "Did 30 push-ups and drank 8 glasses of water"
-- **Timeline integration** — Tallies appear alongside sessions and ta-das
-- **Rhythms integration** — Count-based activities participate in rhythm tracking
+- **Visual Action Dock** — Big emoji tiles for your regular activities up top, plus an always-visible `＋ New` tile to add new actions with custom emojis, Category → Type selection, and inline `＋ Add type`
+- **Playful Counter** — Single hero emoji above a tactile circular dial (tap `+1`, swipe left/right, hold `−`/`+`, smart quick-jump chips, or tap `✎` for an exact count)
+- **Canonical name normalisation** — Keeps variants like `Press-ups` and `Press ups` unified across shortcuts and history
+- **Photos & voice batching** — Attach optional notes or up to 4 photos, or speak batches like *"10 push-ups, 12 kettlebells, 30 squats"*
+- **Time-passage history & one-tap repeat** — Recent tallies grouped into clear time chapters with `↺ Again` reload buttons
 
 ## Philosophy
 

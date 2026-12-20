@@ -55,169 +55,169 @@ const helpContent: Record<string, PageHelp> = {
   "/": {
     title: "Your Timeline",
     description:
-      "Everything you've captured, in one place. Use the zoom toggle to switch between Day, Week, Month, and Year views.",
+      "Your rolling last 7 days, active rhythms, and chronological history — with filters tucked neatly behind the header icon.",
     sections: [
       {
-        title: "Zoom views",
-        icon: "🔭",
+        title: "7-day glance (Cloud & Strips)",
+        icon: "🌤️",
         content:
-          "Day shows individual entries. Week, Month, and Year show summaries — tap any period card to zoom in and see its details.",
+          "Toggle between the Tidepool emoji cloud and 7 stacked daily timeline strips. Tap any emoji or day row to filter your timeline straight to that practice or day.",
       },
       {
-        title: "Filtering",
+        title: "Actionable Rhythms deck",
+        icon: "🌱",
+        content:
+          "Up to 4 rhythms sit right above your feed — quiet rhythms needing a gentle nudge first. Tap ▶ on any card to launch straight into that practice.",
+      },
+      {
+        title: "Filters & zoom views",
         icon: "🔍",
         content:
-          "Tap a category chip to filter by category across all views. In Day view you can also search by text and filter by time range.",
+          "Tap the search/filter icon in the top-right header to switch Day / Week / Month / Year zoom views, search by text, or filter by category and date range.",
       },
       {
-        title: "Quick capture",
-        icon: "➕",
+        title: "Time chapters & daily strips",
+        icon: "⏳",
         content:
-          "Tap the + button to log a session, moment, ta-da, or tally. On desktop, press 'n' for new entry or 'm' for a quick moment.",
-      },
-      {
-        title: "Navigating",
-        icon: "📅",
-        content:
-          "In Year view, tap a year to see its months. Tap a month or week to jump to the Day view for that period. Use the back button or zoom toggle to return.",
+          "Each day keeps its interactive 24-hour strip (tap an emoji to jump to that card), and visible time-gap dividers make pauses and older archive eras easy to feel.",
       },
     ],
   },
   "/sessions": {
     title: "Sessions",
     description:
-      "Timed practices like meditation, focused work, or creative flow. The timer celebrates what you did, not what's left.",
+      "Timed practices like meditation, focused work, or creative flow. The timer counts up from your true start time and celebrates what you did.",
     sections: [
+      {
+        title: "Visual preset dock",
+        icon: "🎯",
+        content:
+          "Your favourite practices appear as emoji tiles across the top (6 slots + More on phone, all presets on tablet and desktop). Tap one to load its bells and cadence.",
+      },
+      {
+        title: "Preset-owned settings",
+        icon: "🎛️",
+        content:
+          "Open '<Preset> settings' below the timer to tweak Category, activity Type, warm-up, duration, or bell sounds — then update that preset or save it as a new one.",
+      },
       {
         title: "Why timers count up",
         icon: "⏱️",
         content:
-          "When you meditate for 47 minutes, the celebration is 'You did 47 minutes!' not 'You have 13 minutes left.' This philosophy extends throughout Ta-Da!",
+          "When you meditate for 47 minutes, the celebration is 'You did 47 minutes!' not 'You have 13 minutes left.' Even if the app backgrounds briefly, it resumes quietly from your wall-clock start.",
       },
       {
-        title: "Interval bells",
+        title: "Practice links & bells",
         icon: "🔔",
         content:
-          "Optional bells mark time without interrupting flow. Set a gentle chime every 10 minutes, or practice in silence — it's your choice.",
-      },
-      {
-        title: "Background tabs",
-        icon: "📱",
-        content:
-          "Browsers throttle background tabs to save battery. For the most accurate bell timing, keep Ta-Da! in the foreground during sessions.",
-        tip: "Consider using 'Do Not Disturb' mode on your device for uninterrupted practice.",
-      },
-      {
-        title: "Practice links",
-        icon: "🔗",
-        content:
-          "Connect sessions to specific practices or guided content. Ta-Da! auto-detects YouTube, Insight Timer, and Spotify links.",
+          "Optional interval bells mark time without breaking flow, and Ta-Da! auto-detects YouTube, Insight Timer, and Spotify links so you can revisit guided sessions.",
+        tip: "On web, keep Ta-Da! in the foreground for exact bell timing; the Android app fires bells reliably with the screen locked.",
       },
     ],
   },
   "/tada": {
     title: "Ta-Da! Wins",
     description:
-      "Celebrate accomplishments, big and small. Every win matters — noticing them builds a sense of progress and capability.",
+      "Celebrate accomplishments, big and small — fitted cleanly onto one screen, with ⚡ as the unmistakable mark of a win.",
     sections: [
       {
         title: "Why celebrate small wins?",
-        icon: "🎉",
+        icon: "⚡",
         content:
-          "Research shows that acknowledging small accomplishments builds momentum and motivation. Ta-Da! helps you notice what you're doing right.",
+          "Noticing accomplishments builds momentum and identity. Every Ta-Da! defaults to ⚡ so wins stand out on your timeline (tap the bolt anytime if you want a custom emoji).",
       },
       {
-        title: "Categories",
+        title: "Multi-line, voice & photos",
+        icon: "📷",
+        content:
+          "Type one win per line to save several at once, tap the green mic to speak them, or attach up to 4 photos (even a photo-only Ta-Da!).",
+      },
+      {
+        title: "Category · Type & Details",
         icon: "📂",
         content:
-          "Wins span all of life — work, health, creative projects, social connections. Use categories to see patterns in where you're thriving.",
-      },
-      {
-        title: "Building identity",
-        icon: "🌱",
-        content:
-          "Regular wins in an area build identity: 'I'm someone who finishes projects' or 'I take care of my health.' This is more powerful than tracking streaks.",
+          "Tap the Category · Type pill to classify a win or add a custom Type inline, and toggle Details only when you want extra notes.",
       },
     ],
   },
   "/moments": {
     title: "Moments",
     description:
-      "Dreams, magic, gratitude, and reflections. These quiet captures become treasures worth revisiting.",
+      "Dreams, magic, gratitude, reflections, and photos — quiet captures that become treasures worth revisiting.",
     sections: [
       {
-        title: "Magic",
-        icon: "🪄",
+        title: "Four flavours + custom emoji",
+        icon: "✨",
         content:
-          "Life's delightful surprises — joy, serendipity, wonder, beauty. Noticing magic amplifies it and helps you spot more of it.",
+          "Pick Journal 🪶, Magic 🪄, Dream 🌙 (with vividness stars & lucid toggle), or Gratitude 🙏 — and tap the emoji tile beside the title to customise it anytime.",
       },
       {
-        title: "Dreams",
-        icon: "🌙",
+        title: "Photo moments",
+        icon: "📷",
         content:
-          "Capturing dreams helps you remember them better and can lead to lucid dreaming. Even fragments matter — patterns emerge over time.",
+          "Attach up to 4 photos to any moment (or save a photo-only moment with no text). Tap any thumbnail to view it full-screen in the lightbox.",
       },
       {
-        title: "Gratitude",
-        icon: "🙏",
+        title: "Voice & Ta-Da! extraction",
+        icon: "🎙️",
         content:
-          "Appreciation for people, moments, or experiences. Regular gratitude practice shifts your attention toward what's working in life.",
-      },
-      {
-        title: "Journal",
-        icon: "🪶",
-        content:
-          "Thoughts, reflections, and freeform writing. Sometimes you just need to get words out — no structure required.",
+          "Tap the green mic to talk through a reflection or dream — Ta-Da! transcribes it and can pull out any accomplishments you mentioned along the way.",
       },
     ],
   },
   "/tally": {
     title: "Tally",
     description:
-      "Quick counts for exercises, habits, or anything you want to track numerically. Simple and friction-free.",
+      "Visual-first counting for exercises, habits, or anything discrete — tap an action, dial the count, and capture.",
     sections: [
       {
-        title: "Presets",
-        icon: "⚡",
+        title: "Visual action dock",
+        icon: "💪",
         content:
-          "Create presets for activities you track regularly. One tap to log 10 push-ups or a glass of water.",
+          "Your regular activities sit up top as big emoji tiles. Tap '＋ New' to add a new action, choose its Category & Type (or create a custom Type inline), and pin it to your dock.",
+      },
+      {
+        title: "Playful counter & photos",
+        icon: "🎯",
+        content:
+          "Tap the dial for +1, swipe left/right, hold −/+, tap quick-jump numbers, or hit ✎ for an exact count — and attach a quick note or photo if you like.",
       },
       {
         title: "Voice tallies",
         icon: "🎙️",
         content:
-          "Say '10 push-ups, 12 kettlebells, 30 squats' and Ta-Da! creates multiple tally entries at once.",
+          "Say '10 push-ups, 12 kettlebells, 30 squats' and Ta-Da! extracts and saves multiple tally entries at once.",
       },
     ],
   },
   "/rhythms": {
     title: "Rhythms",
     description:
-      "Rhythms are views of your entries — they show patterns over time without storing separate data. Deleting a rhythm never deletes your underlying entries.",
+      "Living views of your entries — showing your 14-day pulse and seasonal state without punishing breaks. Deleting a rhythm never touches your entries.",
     sections: [
       {
-        title: "Three rhythm types",
-        icon: "🎯",
+        title: "Pulse strips & direct launch",
+        icon: "🌊",
         content:
-          "Timed rhythms track duration (e.g., 6 min meditation). Tally rhythms track counts (e.g., 5 press-ups). Activity rhythms just need you to show up — any entry on a day counts.",
+          "Each card shows a 14-day rolling pulse strip, your current season (In flow or Gentle nudge), and a ▶ button to launch straight into that practice.",
       },
       {
-        title: "Graceful chains",
+        title: "Resting drawer (14+ days quiet)",
+        icon: "🌙",
+        content:
+          "Practices you've paused for 14 or more days tuck gently into the collapsed Resting drawer instead of filling your screen with empty charts. Wake them back up anytime.",
+      },
+      {
+        title: "One tap deeper",
+        icon: "📊",
+        content:
+          "Tap any rhythm card to open its 28-day bar chart, full year heatmap (tap any day to inspect or backfill), graceful chain tabs, and lifetime journey stage.",
+      },
+      {
+        title: "Graceful chains & identity",
         icon: "🔗",
         content:
-          "Choose from 5 chain types: Daily (every day), 5×/Week, 3×/Week, 1×/Week, or 4×/Month. All count completed days. Missing a day doesn't erase your progress — chains bend, not break.",
-      },
-      {
-        title: "Journey stages",
-        icon: "🌱",
-        content:
-          "Beginning, Building, Becoming, Being — based on your total experience (hours, sessions, or reps depending on type). Your stage never goes backward, even if chains break.",
-      },
-      {
-        title: "Safe to experiment",
-        icon: "🧪",
-        content:
-          "Rhythms are derived data. Create, edit, or delete rhythms freely — your sessions, tallies, moments, and ta-das are always safe.",
+          "Chains bend, not break — choose Daily, 5×/Week, 3×/Week, 1×/Week, or 4×/Month. Your journey stage (Beginning → Being) never goes backward.",
       },
     ],
   },
