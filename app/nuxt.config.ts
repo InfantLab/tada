@@ -17,10 +17,12 @@ const _gitShortHash = getGitShortHash();
 const _buildTime = new Date().toISOString().slice(0, 16).replace("T", " "); // "2026-06-10 14:32"
 
 export default defineNuxtConfig({
+  // Disabled by default: @nuxt/devtools can stall for 10+ minutes on Windows
+  // dev startup (set NUXT_DEVTOOLS=true to enable on demand).
   devtools: {
-    enabled: true,
+    enabled: process.env["NUXT_DEVTOOLS"] === "true",
     timeline: {
-      enabled: true,
+      enabled: false,
     },
   },
 
@@ -243,8 +245,10 @@ export default defineNuxtConfig({
     // Development server watch configuration - also ignore SQLite files
     devServer: {
       watch: [
-        // Don't watch data directory or SQLite files
+        // Don't watch data directory, SQLite files, Android build tree, or .output
         "!data/**",
+        "!android/**",
+        "!.output/**",
         "!**/*.sqlite*",
         "!**/*.db*",
         "!**/*-journal",
@@ -290,6 +294,8 @@ export default defineNuxtConfig({
         // Simpler ignore patterns - mainly to catch any accidental DB files in app/
         ignored: [
           "**/data/**",
+          "**/android/**",
+          "**/.output/**",
           "**/*.sqlite*",
           "**/*.db*",
           "**/*-journal",

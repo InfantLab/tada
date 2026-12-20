@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source not "../../android";
+@source not "../../.output";
 
 /* Match Tailwind v3 darkMode: "class" behavior */
 @custom-variant dark (&:where(.dark, .dark *));
