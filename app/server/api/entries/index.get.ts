@@ -85,6 +85,16 @@ export default defineEventHandler(async (event) => {
       );
     }
 
+    // Optional total count (before cursor pagination) for summary banners
+    let totalCount: number | undefined;
+    if (query["includeTotal"] === "1" || query["includeTotal"] === "true") {
+      const [countRow] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(entries)
+        .where(and(...conditions));
+      totalCount = Number(countRow?.count ?? 0);
+    }
+
     // Cursor-based pagination: fetch entries older than the cursor timestamp
     if (cursor) {
       // Cursor format: "timestamp|id" for stable pagination
@@ -127,6 +137,7 @@ export default defineEventHandler(async (event) => {
       entries: resultEntries,
       nextCursor,
       hasMore,
+      ...(totalCount !== undefined ? { totalCount } : {}),
     };
   } catch (error: unknown) {
     logger.error("Failed to fetch entries", error);

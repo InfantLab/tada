@@ -51,9 +51,13 @@ const liveTranscriptionText = ref("");
 const { loadPreferences, getMergedSubcategories, addCustomSubcategory } =
   usePreferences();
 
-// Recent ta-das
+// Ta-Da! history (always visible below the capture card, with cursor pagination)
 const recentTadas = ref<Entry[]>([]);
+const totalTadaCount = ref<number | null>(null);
+const nextCursor = ref<string | null>(null);
+const hasMoreHistory = ref(false);
 const isLoadingHistory = ref(true);
+const isLoadingMoreHistory = ref(false);
 const pendingPhotos = ref<PendingPhoto[]>([]);
 const attachmentsByEntry = ref<Record<string, Attachment[]>>({});
 
@@ -64,7 +68,7 @@ onMounted(async () => {
   await fetchRecentTadas();
 });
 
-// Fetch recent ta-das from API
+// Fetch Ta-Da! entries from API (initial load)
 async function fetchRecentTadas() {
   try {
     isLoadingHistory.value = true;
@@ -72,18 +76,59 @@ async function fetchRecentTadas() {
       entries: Entry[];
       nextCursor: string | null;
       hasMore: boolean;
+      totalCount?: number;
     }>("/api/entries", {
-      query: { type: "tada", limit: 10 },
+      query: { type: "tada", limit: 25, includeTotal: "1" },
     });
     recentTadas.value = data.entries;
+    totalTadaCount.value =
+      typeof data.totalCount === "number" ? data.totalCount : null;
+    nextCursor.value = data.nextCursor;
+    hasMoreHistory.value = data.hasMore;
     attachmentsByEntry.value = await fetchAttachmentsByEntryIds(
       recentTadas.value.map((e) => e.id),
     );
   } catch (err: unknown) {
     logError("tada.fetchRecentTadas", err);
     recentTadas.value = [];
+    totalTadaCount.value = null;
+    nextCursor.value = null;
+    hasMoreHistory.value = false;
   } finally {
     isLoadingHistory.value = false;
+  }
+}
+
+// Load older Ta-Da! entries inline
+async function loadMoreTadas() {
+  if (isLoadingMoreHistory.value || !hasMoreHistory.value || !nextCursor.value) {
+    return;
+  }
+  try {
+    isLoadingMoreHistory.value = true;
+    const data = await $fetch<{
+      entries: Entry[];
+      nextCursor: string | null;
+      hasMore: boolean;
+    }>("/api/entries", {
+      query: { type: "tada", limit: 25, cursor: nextCursor.value },
+    });
+    recentTadas.value = [...recentTadas.value, ...data.entries];
+    nextCursor.value = data.nextCursor;
+    hasMoreHistory.value = data.hasMore;
+    const moreAttachments = await fetchAttachmentsByEntryIds(
+      data.entries.map((e) => e.id),
+    );
+    if (Object.keys(moreAttachments).length > 0) {
+      attachmentsByEntry.value = {
+        ...attachmentsByEntry.value,
+        ...moreAttachments,
+      };
+    }
+  } catch (err: unknown) {
+    logError("tada.loadMoreTadas", err);
+  } finally {
+    isLoadingMoreHistory.value = false;
   }
 }
 
@@ -641,66 +686,6 @@ function handleReRecord() {
 
 <template>
   <div class="max-w-lg mx-auto space-y-6">
-    <!-- Lean v0.8 Page Header -->
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <NuxtLink
-          to="/"
-          aria-label="Go back"
-          class="p-2 -ml-2 rounded-xl text-text-light-muted dark:text-text-dark-muted hover:bg-pearl-mist dark:hover:bg-cosmic-indigo transition-colors"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M15 19l-7-7 7-7"
-            />
-          </svg>
-        </NuxtLink>
-        <img src="/icons/tada-logotype.png" alt="TA-DA" class="h-10 w-auto" />
-      </div>
-
-      <div class="flex items-center gap-2">
-        <NuxtLink
-          to="/tada/history"
-          class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/80 dark:bg-cosmic-indigo/80 border border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light dark:hover:border-gold-dark hover:text-gold-light dark:hover:text-gold-dark transition-colors"
-        >
-          History
-        </NuxtLink>
-
-        <!-- Green mic button (hidden when voice panel is shown) -->
-        <button
-          v-if="!showVoicePanel"
-          type="button"
-          class="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center shadow-md transition-all hover:scale-105"
-          title="Voice input"
-          @click="handleMicClick"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
-            />
-          </svg>
-        </button>
-      </div>
-    </div>
-
     <!-- Voice Panel (shown when recording) -->
     <div
       v-if="showVoicePanel"
@@ -720,9 +705,33 @@ function handleReRecord() {
 
     <!-- Single-Screen Ta-Da Capture Card -->
     <form
-      class="rounded-2xl bg-white/90 dark:bg-cosmic-indigo/90 border border-gold-light/35 dark:border-gold-dark/35 p-5 shadow-md space-y-4"
+      class="relative rounded-2xl bg-white/90 dark:bg-cosmic-indigo/90 border border-gold-light/35 dark:border-gold-dark/35 p-5 shadow-md space-y-4"
       @submit.prevent="submitEntry"
     >
+      <!-- Green mic button tucked neatly into the top-right corner of the card -->
+      <button
+        v-if="!showVoicePanel"
+        type="button"
+        class="absolute top-4 right-4 w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center shadow-md transition-all hover:scale-105"
+        title="Voice input"
+        aria-label="Voice input"
+        @click="handleMicClick"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          class="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
+          />
+        </svg>
+      </button>
       <!-- Single Ta-Da Hero -->
       <div v-if="!multiTadaMode" class="space-y-4">
         <!-- Generous Hero Emoji (defaults to ⚡; customisation optional) -->
@@ -1060,18 +1069,32 @@ function handleReRecord() {
       </button>
     </form>
 
-    <!-- Recent Ta-das Section -->
-    <div>
-      <div class="flex items-center justify-between px-1 mb-3">
+    <!-- Ta-Das List (full history + Total Accomplishments splash always visible inline) -->
+    <div class="space-y-4">
+      <!-- Total Accomplishments Splash Card (preserved from /tada/history) -->
+      <div
+        v-if="!isLoadingHistory && recentTadas.length > 0"
+        class="rounded-2xl bg-gradient-to-r from-gold-highlight/30 via-gold-light/15 to-amber-500/10 dark:from-gold-dark/20 dark:via-gold-amber/15 dark:to-cosmic-indigo/80 border border-gold-light/40 dark:border-gold-dark/35 px-5 py-4 flex items-center justify-between shadow-sm"
+      >
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-gold-light dark:text-gold-dark">
+            Total Accomplishments
+          </p>
+          <p class="text-3xl font-extrabold text-text-light-primary dark:text-gold-spark mt-0.5 tabular-nums">
+            {{
+              totalTadaCount !== null
+                ? totalTadaCount.toLocaleString()
+                : `${recentTadas.length}${hasMoreHistory ? "+" : ""}`
+            }}
+          </p>
+        </div>
+        <div class="text-5xl leading-none select-none">⚡</div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
         <h2 class="text-xs font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted">
-          Recent Ta-Das
+          Your Ta-Das
         </h2>
-        <NuxtLink
-          to="/tada/history"
-          class="text-xs font-semibold text-gold-light dark:text-gold-dark hover:underline"
-        >
-          View all →
-        </NuxtLink>
       </div>
 
       <!-- Loading state -->
@@ -1159,8 +1182,14 @@ function handleReRecord() {
                 <h3 class="font-semibold text-sm text-text-light-primary dark:text-text-dark-primary truncate">
                   {{ entry.name }}
                 </h3>
+                <p
+                  v-if="entry.notes"
+                  class="text-xs text-text-light-secondary dark:text-text-dark-secondary line-clamp-2 mt-0.5"
+                >
+                  {{ entry.notes }}
+                </p>
                 <div
-                  class="flex items-center gap-2 text-xs text-text-light-muted dark:text-text-dark-muted"
+                  class="flex items-center gap-2 text-xs text-text-light-muted dark:text-text-dark-muted mt-0.5"
                 >
                   <span>{{ formatEntryTimestamp(new Date(entry.timestamp)) }}</span>
                   <span v-if="entry.subcategory">· {{ entry.subcategory }}</span>
@@ -1192,6 +1221,18 @@ function handleReRecord() {
               class="pl-[60px]"
             />
           </div>
+        </div>
+
+        <!-- Inline Load More pagination -->
+        <div v-if="hasMoreHistory" class="pt-2 text-center">
+          <button
+            type="button"
+            :disabled="isLoadingMoreHistory"
+            class="px-5 py-2 rounded-full text-xs font-semibold bg-white/80 dark:bg-cosmic-indigo/80 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light dark:hover:border-gold-dark hover:text-gold-light dark:hover:text-gold-dark transition-colors disabled:opacity-50"
+            @click="loadMoreTadas"
+          >
+            {{ isLoadingMoreHistory ? "Loading…" : "Load earlier Ta-Das" }}
+          </button>
         </div>
       </div>
     </div>
