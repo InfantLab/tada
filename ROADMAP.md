@@ -51,6 +51,7 @@ Interactive mockup locked in at `design/proposals/v0.8-alt-home-and-sessions.htm
 
 - **Lead with your regular actions** as big tap targets (the shortcuts that exist now, made primary); typing a name or voice is the fallback.
 - **A more playful counter** — big number with tap/hold/swipe to change, instead of a form field.
+- **Inline subcategory creation** right inside Tally's new-type panel (people tally all kinds of things) + **canonical name normalisation** so punctuation/hyphen variants (`press-ups` vs `press ups`) don't split counts or duplicate shortcuts across history and rhythms.
 - Photos (see below).
 
 ### Moments
@@ -66,9 +67,10 @@ Already the nicest screen; keep it simple.
 - **A condensed visual language** for rhythms you are building: one line or tile per rhythm (emoji + chain + seasonal state such as building / steady / resting), with the current stats moved one tap deeper. Dying rhythms shown as quiet, not as rows of empty numbers.
 - The same component feeds the home-page rhythms widget.
 
-### Settings
+### Settings & Categories
 
-Largely fine; light audit. Group into fewer sections, move rarely-used ones under "Advanced", check every toggle still does something. Help is fine as is.
+- **Category & subcategory editing overhaul (`/categories`).** The current editor is clumsy and has a persistence bug (`customSubcategories` is dropped by `PUT /api/preferences`). Overhaul it to match the v0.8 Category → Type visual language, persist custom types cleanly via `customCategories`, and add canonical activity name deduplication/merging (e.g. merging `press-ups` and `press ups`).
+- **Settings audit.** Largely fine; light audit. Group into fewer sections, move rarely-used ones under "Advanced", check every toggle still does something. Help is fine as is.
 
 ### Not in scope for v0.8.0
 

@@ -591,4 +591,40 @@ Tada as "celebrate" opens the door to celebratory gratitude entries — quick ca
 
 ---
 
+## v0.8 UI & Consistency Decisions (December 2026)
+
+### Time-Passage Cues on All Chronological Lists
+
+**Decision:** Every entry list across the app — Home Timeline, Tally, Moments, and Ta-Da! history — uses one shared time-passage language (`app/utils/timePassage.ts`) so recent entries are immediately distinguishable from entries weeks or months ago.
+
+**Pattern:**
+
+1. **Explicit time chapters** instead of flat lists: `Today` (solar gold), `Yesterday` / `Earlier this week` (lotus teal), `Earlier this month`, and `Month Year` (e.g. `March 2026` with a `9 months ago` pill) for older history.
+2. **Visible time-gap dividers** (`─── ⏳ 9 months earlier ───`) inserted whenever consecutive entries or groups jump by 4+ days, making pauses and eras tangible as you scroll.
+3. **Recency depth:** Entries older than 45 days step back subtly in contrast/surface weight so today and this week sit clearly in the foreground while older history reads as archive.
+4. **Unambiguous timestamps:** Today/Yesterday show clock time (`08:00`); this week shows weekday + time (`Thu · 12:15`); anything older includes the explicit calendar date (`23 Mar · 15:08`, plus year when not the current year).
+
+**Rationale:**
+
+In daily use, flat lists made a 3-day-old tally look identical to one from 6–9 months ago. Ta-Da! is a personal archaeology tool — you should feel the shape and distance of time when scrolling back.
+
+---
+
+### Two-Level Category → Type Hierarchy & Icon Precedence
+
+**Decision:** Wherever users classify an activity (Sessions, Tally, and the planned `/categories` overhaul), separate **Category** (top-level life domain) and **Type** (subcategory) visually and structurally:
+
+- **Category** appears as rounded-square icon tiles (`Mindfulness`, `Movement`, `Creative`, `Learning`, `Life Admin`, …).
+- **Type (subcategory)** sits inside a nested inset tray (`<Category> type`) with a direct inline **`＋ Add type`** control (persisted via `user_preferences.custom_categories`).
+- **Icon precedence:** The displayed icon always follows **explicit custom emoji pick → Type (subcategory) emoji → specific keyword → Category emoji** (never letting the coarse Category emoji clobber a chosen Type emoji).
+- **Emoji scale:** Prefer one generous, satisfying hero emoji (`text-4xl`–`text-6xl`) over scattered small duplicates, and always give a visible **`✎ Change`** affordance wherever an emoji is customisable.
+
+---
+
+### Canonical Activity Key Normalisation
+
+**Decision:** Deduplicate and match user-typed activity names using a normalised canonical key (`lowercase`, stripping hyphens/punctuation/extra whitespace) so `Press-ups`, `Press ups`, and `pressups` resolve to the same action instead of fragmenting shortcuts and history.
+
+---
+
 _Update this document as decisions are made._

@@ -3,6 +3,12 @@
 import type { Entry } from "~/server/db/schema";
 import type { StripEntryData } from "~/components/timeline/TimelineStrip.vue";
 import { getEntryDisplayProps } from "~/utils/categoryDefaults";
+import {
+  describeTimeGap,
+  formatDayHeading,
+  formatEntryTimestamp,
+  type RecencyTier,
+} from "~/utils/timePassage";
 
 // Compute day range (midnight to midnight) for a given entry timestamp
 function getDayRange(timestamp: string): { start: Date; end: Date } {
@@ -220,20 +226,9 @@ watch(refreshKey, () => {
 
 onMounted(loadInitial);
 
-// Format relative time
+// Format per-entry time with clear date context when older
 function formatRelativeTime(timestamp: string): string {
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return date.toLocaleDateString();
+  return formatEntryTimestamp(new Date(timestamp));
 }
 
 // Format duration with readable abbreviations
@@ -298,28 +293,50 @@ function getEntryEmoji(entry: Entry): string {
   return getEntryDisplayProps(entry).emoji;
 }
 
-// Group entries by date
+// Group entries by local date with clear time-passage headings and gap dividers
 interface DateGroup {
   date: string;
+  heading: string;
+  distanceBadge: string | null;
+  tier: RecencyTier;
+  gapBefore: string | null;
   entries: Entry[];
 }
 
 const groupedEntries = computed<DateGroup[]>(() => {
-  const groups = new Map<string, Entry[]>();
+  const now = new Date();
+  const groups: DateGroup[] = [];
+  const byKey = new Map<string, { dateObj: Date; entries: Entry[] }>();
+
   for (const entry of entries.value) {
-    // timestamp is THE canonical timeline field - always set
     const ts = entry.timestamp;
     if (!ts) continue;
-    const date = new Date(ts).toLocaleDateString();
-    if (!groups.has(date)) {
-      groups.set(date, []);
+    const d = new Date(ts);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    let bucket = byKey.get(key);
+    if (!bucket) {
+      bucket = { dateObj: d, entries: [] };
+      byKey.set(key, bucket);
     }
-    groups.get(date)!.push(entry);
+    bucket.entries.push(entry);
   }
-  return Array.from(groups.entries()).map(([date, entries]) => ({
-    date,
-    entries,
-  }));
+
+  let prevDate: Date | null = null;
+  for (const [key, bucket] of byKey.entries()) {
+    const { primary, badge, tier } = formatDayHeading(bucket.dateObj, now);
+    const gapBefore = prevDate ? describeTimeGap(prevDate, bucket.dateObj) : null;
+    groups.push({
+      date: key,
+      heading: primary,
+      distanceBadge: badge,
+      tier,
+      gapBefore,
+      entries: bucket.entries,
+    });
+    prevDate = bucket.dateObj;
+  }
+
+  return groups;
 });
 
 // Intersection observer for infinite scroll
@@ -425,10 +442,45 @@ defineExpose({ loadInitial, entries });
       </div>
 
       <div v-for="group in groupedEntries" :key="group.date">
-        <h3
-          class="text-xs font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted mb-1 sticky top-14 sm:top-20 bg-pearl-base/90 dark:bg-cosmic-violet/90 backdrop-blur-sm py-1.5 z-10"
+        <!-- Visible time-passage divider when days/weeks/months separate entries -->
+        <div
+          v-if="group.gapBefore"
+          class="flex items-center gap-3 py-3 mb-2"
+          aria-hidden="true"
         >
-          {{ group.date }}
+          <span class="flex-1 border-t border-dashed border-text-light-muted/35 dark:border-text-dark-muted/35" />
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-pearl-mist dark:bg-cosmic-void/85 text-text-light-secondary dark:text-text-dark-secondary border border-text-light-muted/20 dark:border-text-dark-muted/25 shadow-xs">
+            ⏳ {{ group.gapBefore }}
+          </span>
+          <span class="flex-1 border-t border-dashed border-text-light-muted/35 dark:border-text-dark-muted/35" />
+        </div>
+
+        <h3
+          class="flex items-center justify-between gap-2 mb-1 sticky top-14 sm:top-20 bg-pearl-base/95 dark:bg-cosmic-violet/95 backdrop-blur-sm py-1.5 z-10 border-b border-text-light-muted/10 dark:border-text-dark-muted/15"
+        >
+          <span
+            class="text-xs font-bold uppercase tracking-wider"
+            :class="
+              group.tier === 'today'
+                ? 'text-gold-light dark:text-gold-dark'
+                : group.tier === 'recent'
+                  ? 'text-lotus-teal'
+                  : 'text-text-light-secondary dark:text-text-dark-secondary'
+            "
+          >
+            {{ group.heading }}
+          </span>
+          <span
+            v-if="group.distanceBadge"
+            class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+            :class="
+              group.tier === 'recent'
+                ? 'bg-lotus-teal/15 text-lotus-teal'
+                : 'bg-pearl-mist dark:bg-cosmic-indigo text-text-light-muted dark:text-text-dark-muted'
+            "
+          >
+            {{ group.distanceBadge }}
+          </span>
         </h3>
 
         <!-- Interactive day timeline strip (preserved!) -->
@@ -446,12 +498,14 @@ defineExpose({ loadInitial, entries });
             v-for="entry in group.entries"
             :id="'timeline-entry-' + entry.id"
             :key="entry.id"
-            class="bg-white/90 dark:bg-cosmic-indigo/85 rounded-xl p-3.5 sm:p-4 shadow-sm border transition-all cursor-pointer"
-            :class="
+            class="rounded-xl p-3.5 sm:p-4 shadow-sm border transition-all cursor-pointer"
+            :class="[
               highlightedEntryId === entry.id
-                ? 'border-gold-light dark:border-gold-dark ring-2 ring-gold-light/40 dark:ring-gold-dark/40'
-                : 'border-text-light-muted/15 dark:border-text-dark-muted/20 hover:border-tada-300 dark:hover:border-tada-600'
-            "
+                ? 'bg-white/95 dark:bg-cosmic-indigo border-gold-light dark:border-gold-dark ring-2 ring-gold-light/40 dark:ring-gold-dark/40'
+                : group.tier === 'archive'
+                  ? 'bg-white/65 dark:bg-cosmic-indigo/55 border-text-light-muted/10 dark:border-text-dark-muted/15 opacity-90 hover:opacity-100 hover:border-tada-300 dark:hover:border-tada-600'
+                  : 'bg-white/90 dark:bg-cosmic-indigo/85 border-text-light-muted/15 dark:border-text-dark-muted/20 hover:border-tada-300 dark:hover:border-tada-600',
+            ]"
             @click="handleEntryClick(entry, $event)"
           >
             <div class="flex items-start gap-3">

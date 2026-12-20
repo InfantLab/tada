@@ -11,6 +11,10 @@
  */
 import type { Entry } from "~/server/db/schema";
 import type { ExtractedTada } from "~/types/extraction";
+import {
+  formatEntryTimestamp,
+  groupEntriesByTimeBucket,
+} from "~/utils/timePassage";
 
 const router = useRouter();
 const toast = useToast();
@@ -40,6 +44,14 @@ const extractedTadas = ref<ExtractedTada[]>([]);
 
 // Celebration state
 const showCelebration = ref(false);
+
+const groupedMoments = computed(() =>
+  groupEntriesByTimeBucket(filteredEntries.value),
+);
+
+function formatMomentTimestamp(ts: string): string {
+  return formatEntryTimestamp(new Date(ts));
+}
 
 // Fetch journal entries from API
 const MOMENT_TYPES = [
@@ -119,17 +131,6 @@ const filteredEntries = computed(() => {
       e.type === selectedType.value || e.subcategory === selectedType.value,
   );
 });
-
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffDays = Math.floor((now.getTime() - date.getTime()) / 86400000);
-
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
 
 function getTypeIcon(type: string, subcategory?: string | null): string {
   const sub = subcategory || type;
@@ -665,82 +666,126 @@ function handleVoiceCancel() {
       </p>
     </div>
 
-    <!-- Entries list -->
-    <div v-else class="space-y-3">
+    <!-- Entries list (grouped with clear time-passage chapters & gap dividers) -->
+    <div v-else class="space-y-4">
       <div
-        v-for="entry in filteredEntries"
-        :key="entry.id"
-        class="bg-white dark:bg-stone-800 rounded-xl p-4 shadow-sm border border-stone-200 dark:border-stone-700 hover:border-tada-300 dark:hover:border-tada-600 transition-colors cursor-pointer"
-        @click="handleEntryClick(entry, $event)"
+        v-for="group in groupedMoments"
+        :key="group.key"
+        class="space-y-2.5"
       >
-        <div class="flex items-start gap-3">
-          <!-- Type icon -->
-          <div
-            class="flex-shrink-0 w-10 h-10 rounded-lg bg-stone-100 dark:bg-stone-700 flex items-center justify-center text-xl"
+        <div
+          v-if="group.gapBefore"
+          class="flex items-center gap-3 py-2"
+          aria-hidden="true"
+        >
+          <span class="flex-1 border-t border-dashed border-text-light-muted/30 dark:border-text-dark-muted/30" />
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-pearl-mist dark:bg-cosmic-void/80 text-text-light-muted dark:text-text-dark-muted border border-text-light-muted/20 dark:border-text-dark-muted/20">
+            ⏳ {{ group.gapBefore }}
+          </span>
+          <span class="flex-1 border-t border-dashed border-text-light-muted/30 dark:border-text-dark-muted/30" />
+        </div>
+
+        <div class="flex items-center justify-between px-1">
+          <span
+            class="text-xs font-bold uppercase tracking-wider"
+            :class="
+              group.tier === 'today'
+                ? 'text-gold-light dark:text-gold-dark'
+                : group.tier === 'recent'
+                  ? 'text-lotus-teal'
+                  : 'text-text-light-muted dark:text-text-dark-muted'
+            "
           >
-            {{ getTypeIcon(entry.type, entry.subcategory) }}
-          </div>
+            {{ group.label }}
+          </span>
+          <span
+            v-if="group.subLabel"
+            class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-pearl-mist/80 dark:bg-cosmic-void/70 text-text-light-muted dark:text-text-dark-muted"
+          >
+            {{ group.subLabel }}
+          </span>
+        </div>
 
-          <!-- Content -->
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <h3
-                class="font-medium text-stone-800 dark:text-stone-100 truncate"
-              >
-                {{ entry.name }}
-              </h3>
-              <span
-                class="text-xs text-stone-400 dark:text-stone-400 whitespace-nowrap"
-              >
-                {{ formatDate(entry.timestamp) }}
-              </span>
-            </div>
-            <p
-              v-if="entry.notes"
-              class="text-sm text-stone-600 dark:text-stone-300 line-clamp-2"
-            >
-              {{ entry.notes }}
-            </p>
-
-            <!-- Dream-specific metadata -->
+        <div
+          v-for="entry in group.entries"
+          :key="entry.id"
+          class="rounded-xl p-4 shadow-sm border transition-all cursor-pointer"
+          :class="
+            group.tier === 'archive'
+              ? 'bg-white/65 dark:bg-cosmic-indigo/55 border-text-light-muted/10 dark:border-text-dark-muted/15 opacity-85 hover:opacity-100 hover:border-gold-light/40'
+              : 'bg-white/90 dark:bg-cosmic-indigo/85 border-text-light-muted/15 dark:border-text-dark-muted/20 hover:border-tada-300 dark:hover:border-tada-600'
+          "
+          @click="handleEntryClick(entry, $event)"
+        >
+          <div class="flex items-start gap-3">
+            <!-- Type icon -->
             <div
-              v-if="
-                entry.type === 'dream' &&
-                entry.data &&
-                typeof entry.data === 'object'
-              "
-              class="flex gap-2 mt-2"
+              class="flex-shrink-0 w-11 h-11 rounded-xl bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 flex items-center justify-center text-2xl"
             >
-              <span
-                v-if="'lucid' in entry.data && entry.data['lucid']"
-                class="text-xs px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300"
-              >
-                Lucid
-              </span>
-              <span
-                v-if="'vivid' in entry.data && entry.data['vivid']"
-                class="text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300"
-              >
-                Vivid: {{ entry.data["vivid"] }}/5
-              </span>
+              {{ getTypeIcon(entry.type, entry.subcategory) }}
             </div>
-          </div>
 
-          <!-- Arrow -->
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 text-stone-400 flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h3
+                  class="font-semibold text-text-light-primary dark:text-text-dark-primary truncate"
+                >
+                  {{ entry.name }}
+                </h3>
+                <span
+                  class="text-xs text-text-light-muted dark:text-text-dark-muted whitespace-nowrap"
+                >
+                  {{ formatMomentTimestamp(entry.timestamp) }}
+                </span>
+              </div>
+              <p
+                v-if="entry.notes"
+                class="text-sm text-text-light-secondary dark:text-text-dark-secondary line-clamp-2"
+              >
+                {{ entry.notes }}
+              </p>
+
+              <!-- Dream-specific metadata -->
+              <div
+                v-if="
+                  entry.type === 'dream' &&
+                  entry.data &&
+                  typeof entry.data === 'object'
+                "
+                class="flex gap-2 mt-2"
+              >
+                <span
+                  v-if="'lucid' in entry.data && entry.data['lucid']"
+                  class="text-xs px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300"
+                >
+                  Lucid
+                </span>
+                <span
+                  v-if="'vivid' in entry.data && entry.data['vivid']"
+                  class="text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300"
+                >
+                  Vivid: {{ entry.data["vivid"] }}/5
+                </span>
+              </div>
+            </div>
+
+            <!-- Arrow -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-5 w-5 text-text-light-muted dark:text-text-dark-muted flex-shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </div>
         </div>
       </div>
     </div>

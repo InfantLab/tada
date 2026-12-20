@@ -19,6 +19,10 @@ import type { TranscriptionResult, VoiceRecordingStatus } from "~/types/voice";
 import type { ExtractedTada } from "~/types/extraction";
 import type { EntryInput } from "~/utils/entrySchemas";
 import { logError } from "~/utils/errorHandling";
+import {
+  formatEntryTimestamp,
+  groupEntriesByTimeBucket,
+} from "~/utils/timePassage";
 
 // Use unified entry engine for main entry creation
 const { createEntry, isLoading: isSubmitting } = useEntryEngine();
@@ -218,23 +222,6 @@ function handleRecentEntryClick(entry: Entry, event: MouseEvent) {
     return;
   }
   navigateTo(`/entry/${entry.id}`);
-}
-
-// Format relative date for recent entries
-function formatRelativeDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 /**
@@ -888,50 +875,93 @@ function handleReRecord() {
         </p>
       </div>
 
-      <!-- Recent entries list -->
-      <div v-else class="space-y-2">
+      <!-- Recent entries list (grouped with time-passage chapters & gap dividers) -->
+      <div v-else class="space-y-4">
         <div
-          v-for="entry in recentTadas"
-          :key="entry.id"
-          class="flex items-center gap-3 bg-white dark:bg-stone-800 rounded-lg p-3 border border-stone-200 dark:border-stone-700 hover:border-amber-300 dark:hover:border-amber-600 transition-colors cursor-pointer"
-          @click="handleRecentEntryClick(entry, $event)"
+          v-for="group in groupEntriesByTimeBucket(recentTadas)"
+          :key="group.key"
+          class="space-y-2"
         >
-          <!-- Emoji badge -->
           <div
-            class="flex-shrink-0 w-12 h-12 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-2xl"
+            v-if="group.gapBefore"
+            class="flex items-center gap-3 py-2"
+            aria-hidden="true"
           >
-            {{ entry.emoji || "⚡" }}
+            <span class="flex-1 border-t border-dashed border-text-light-muted/30 dark:border-text-dark-muted/30" />
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-pearl-mist dark:bg-cosmic-void/80 text-text-light-muted dark:text-text-dark-muted border border-text-light-muted/20 dark:border-text-dark-muted/20">
+              ⏳ {{ group.gapBefore }}
+            </span>
+            <span class="flex-1 border-t border-dashed border-text-light-muted/30 dark:border-text-dark-muted/30" />
           </div>
 
-          <!-- Content -->
-          <div class="flex-1 min-w-0">
-            <h3 class="font-medium text-stone-800 dark:text-stone-100 truncate">
-              {{ entry.name }}
-            </h3>
-            <div
-              class="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400"
+          <div class="flex items-center justify-between px-1">
+            <span
+              class="text-xs font-bold uppercase tracking-wider"
+              :class="
+                group.tier === 'today'
+                  ? 'text-gold-light dark:text-gold-dark'
+                  : group.tier === 'recent'
+                    ? 'text-lotus-teal'
+                    : 'text-text-light-muted dark:text-text-dark-muted'
+              "
             >
-              <span>{{ formatRelativeDate(entry.timestamp) }}</span>
-              <span v-if="entry.subcategory" class="text-stone-400">·</span>
-              <span v-if="entry.subcategory">{{ entry.subcategory }}</span>
-            </div>
+              {{ group.label }}
+            </span>
+            <span
+              v-if="group.subLabel"
+              class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-pearl-mist/80 dark:bg-cosmic-void/70 text-text-light-muted dark:text-text-dark-muted"
+            >
+              {{ group.subLabel }}
+            </span>
           </div>
 
-          <!-- Arrow -->
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 text-stone-300 dark:text-stone-600 flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+          <div
+            v-for="entry in group.entries"
+            :key="entry.id"
+            class="flex items-center gap-3 rounded-xl p-3 border transition-all cursor-pointer"
+            :class="
+              group.tier === 'archive'
+                ? 'bg-white/60 dark:bg-cosmic-indigo/55 border-text-light-muted/10 dark:border-text-dark-muted/15 opacity-85 hover:opacity-100 hover:border-gold-light/40'
+                : 'bg-white/90 dark:bg-cosmic-indigo/85 border-text-light-muted/15 dark:border-text-dark-muted/20 hover:border-gold-light/50 dark:hover:border-gold-dark/50'
+            "
+            @click="handleRecentEntryClick(entry, $event)"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
+            <!-- Generous Emoji Tile -->
+            <div
+              class="flex-shrink-0 w-12 h-12 rounded-2xl bg-gold-highlight/30 dark:bg-gold-dark/15 border border-gold-light/25 dark:border-gold-dark/25 flex items-center justify-center text-3xl"
+            >
+              {{ entry.emoji || "⚡" }}
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+              <h3 class="font-semibold text-sm text-text-light-primary dark:text-text-dark-primary truncate">
+                {{ entry.name }}
+              </h3>
+              <div
+                class="flex items-center gap-2 text-xs text-text-light-muted dark:text-text-dark-muted"
+              >
+                <span>{{ formatEntryTimestamp(new Date(entry.timestamp)) }}</span>
+                <span v-if="entry.subcategory">· {{ entry.subcategory }}</span>
+              </div>
+            </div>
+
+            <!-- Arrow -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-5 w-5 text-text-light-muted dark:text-text-dark-muted flex-shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </div>
         </div>
       </div>
     </div>

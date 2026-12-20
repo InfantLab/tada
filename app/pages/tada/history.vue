@@ -2,6 +2,10 @@
 // Ta-Da! history page - view all accomplishments
 import type { Entry } from "~/server/db/schema";
 import { getEntryDisplayProps } from "~/utils/categoryDefaults";
+import {
+  formatEntryTimestamp,
+  groupEntriesByTimeBucket,
+} from "~/utils/timePassage";
 
 const { error: showError } = useToast();
 
@@ -50,15 +54,10 @@ onMounted(async () => {
   }
 });
 
-function formatDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-  const diffDays = Math.floor((now.getTime() - date.getTime()) / 86400000);
+const groupedTadas = computed(() => groupEntriesByTimeBucket(entries.value));
 
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+function formatDate(dateStr: string): string {
+  return formatEntryTimestamp(new Date(dateStr));
 }
 
 // Get display properties for an entry
@@ -248,72 +247,116 @@ async function updateEmoji(emoji: string) {
         </div>
       </div>
 
-      <!-- Ta-Da! entries -->
+      <!-- Ta-Da! entries grouped with clear time-passage chapters & gap dividers -->
       <div
-        v-for="entry in entries"
-        :key="entry.id"
-        class="bg-white dark:bg-stone-800 rounded-xl p-4 shadow-sm border border-stone-200 dark:border-stone-700 hover:border-amber-300 dark:hover:border-amber-600 transition-all hover:shadow-md cursor-pointer"
-        @click="handleEntryClick(entry, $event)"
+        v-for="group in groupedTadas"
+        :key="group.key"
+        class="space-y-2.5"
       >
-        <div class="flex items-start gap-3">
-          <!-- Entry emoji with amber highlight (clickable) -->
-          <button
-            class="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-xl hover:scale-110 transition-transform cursor-pointer bg-amber-100 dark:bg-amber-900/30"
-            :style="{
-              color: getDisplayProps(entry).color,
-            }"
-            title="Change emoji"
-            @click="openEmojiPicker(entry, $event)"
-          >
-            {{ getDisplayProps(entry).emoji }}
-          </button>
+        <div
+          v-if="group.gapBefore"
+          class="flex items-center gap-3 py-2"
+          aria-hidden="true"
+        >
+          <span class="flex-1 border-t border-dashed border-text-light-muted/30 dark:border-text-dark-muted/30" />
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-pearl-mist dark:bg-cosmic-void/80 text-text-light-muted dark:text-text-dark-muted border border-text-light-muted/20 dark:border-text-dark-muted/20">
+            ⏳ {{ group.gapBefore }}
+          </span>
+          <span class="flex-1 border-t border-dashed border-text-light-muted/30 dark:border-text-dark-muted/30" />
+        </div>
 
-          <!-- Content -->
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <h3
-                class="font-medium text-stone-800 dark:text-stone-100 truncate"
-              >
-                {{ entry.name }}
-              </h3>
-              <span
-                class="text-xs text-stone-400 dark:text-stone-400 whitespace-nowrap"
-              >
-                {{ formatDate(entry.timestamp) }}
-              </span>
-            </div>
-            <p
-              v-if="entry.notes"
-              class="text-sm text-stone-600 dark:text-stone-300 line-clamp-2"
+        <div class="flex items-center justify-between px-1">
+          <span
+            class="text-xs font-bold uppercase tracking-wider"
+            :class="
+              group.tier === 'today'
+                ? 'text-gold-light dark:text-gold-dark'
+                : group.tier === 'recent'
+                  ? 'text-lotus-teal'
+                  : 'text-text-light-muted dark:text-text-dark-muted'
+            "
+          >
+            {{ group.label }}
+          </span>
+          <span
+            v-if="group.subLabel"
+            class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-pearl-mist/80 dark:bg-cosmic-void/70 text-text-light-muted dark:text-text-dark-muted"
+          >
+            {{ group.subLabel }}
+          </span>
+        </div>
+
+        <div
+          v-for="entry in group.entries"
+          :key="entry.id"
+          class="rounded-xl p-4 shadow-sm border transition-all hover:shadow-md cursor-pointer"
+          :class="
+            group.tier === 'archive'
+              ? 'bg-white/65 dark:bg-cosmic-indigo/55 border-text-light-muted/10 dark:border-text-dark-muted/15 opacity-85 hover:opacity-100 hover:border-gold-light/40'
+              : 'bg-white/90 dark:bg-cosmic-indigo/85 border-text-light-muted/15 dark:border-text-dark-muted/20 hover:border-amber-300 dark:hover:border-amber-600'
+          "
+          @click="handleEntryClick(entry, $event)"
+        >
+          <div class="flex items-start gap-3">
+            <!-- Entry emoji with amber highlight (clickable) -->
+            <button
+              class="flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center text-2xl hover:scale-110 transition-transform cursor-pointer bg-amber-100 dark:bg-amber-900/30"
+              :style="{
+                color: getDisplayProps(entry).color,
+              }"
+              title="Change emoji"
+              @click="openEmojiPicker(entry, $event)"
             >
-              {{ entry.notes }}
-            </p>
+              {{ getDisplayProps(entry).emoji }}
+            </button>
 
-            <!-- Subcategory badge -->
-            <div v-if="entry.subcategory" class="mt-2">
-              <span
-                class="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300"
+            <!-- Content -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h3
+                  class="font-semibold text-text-light-primary dark:text-text-dark-primary truncate"
+                >
+                  {{ entry.name }}
+                </h3>
+                <span
+                  class="text-xs text-text-light-muted dark:text-text-dark-muted whitespace-nowrap"
+                >
+                  {{ formatDate(entry.timestamp) }}
+                </span>
+              </div>
+              <p
+                v-if="entry.notes"
+                class="text-sm text-text-light-secondary dark:text-text-dark-secondary line-clamp-2"
               >
-                {{ entry.subcategory }}
-              </span>
-            </div>
-          </div>
+                {{ entry.notes }}
+              </p>
 
-          <!-- Arrow -->
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-5 w-5 text-stone-400 flex-shrink-0"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
+              <!-- Subcategory badge -->
+              <div v-if="entry.subcategory" class="mt-2">
+                <span
+                  class="text-xs px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300"
+                >
+                  {{ entry.subcategory }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Arrow -->
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-5 w-5 text-text-light-muted dark:text-text-dark-muted flex-shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+          </div>
         </div>
       </div>
     </div>
