@@ -18,13 +18,19 @@ import type { EntryInput } from "~/utils/entrySchemas";
 
 // Use unified entry engine composable
 const { createEntry, createTadaEntry, isLoading: isSaving } = useEntryEngine();
+const route = useRoute();
+const { success: showSuccess, error: showError } = useToast();
 
 // Session recovery for interrupted timed entries
 const {
   recoveredDraft,
   showRecoveryModal,
   recoveredDisplayTime,
+  recoveredLiveDisplayTime,
+  recoveredStartTimeLabel,
+  recoveredEndTimeLabel,
   recoveredDescription,
+  estimateLiveElapsed,
   persistDraft,
   updateDraft,
   clearDraft,
@@ -34,6 +40,10 @@ const {
   setupVisibilityHandler,
   teardownVisibilityHandler,
 } = useSessionRecovery();
+
+// Silent resume banner state (shown when a recent backgrounded session resumes automatically)
+const showSilentResumeBanner = ref(false);
+const silentResumeStartLabel = ref("");
 
 // Service-worker-scheduled bells (Phase 1.1) — fire when phone is locked or
 // page is backgrounded and the page's own setInterval has been suspended.
@@ -49,7 +59,6 @@ const isPaused = ref(false);
 const timerInterval = ref<ReturnType<typeof setInterval> | null>(null);
 const isWarmingUp = ref(false);
 const warmUpSeconds = ref<number>(10);
-const customWarmUpSeconds = ref<string>("");
 
 // Time tracking for accurate background timing
 const sessionStartTime = ref<number | null>(null); // Date.now() when session started
@@ -169,40 +178,24 @@ onMounted(() => {
   loadPreferences();
 });
 
-// Preset state
+// Preset state (managed directly for PresetDock + PresetSettingsDrawer)
+const presets = ref<TimerPreset[]>([]);
+const isLoadingPresets = ref(true);
 const selectedPresetId = ref<string | null>(null);
 const selectedPresetName = ref<string | null>(null);
-const presetPickerRef = ref<InstanceType<
-  typeof import("~/components/TimerPresetPicker.vue").default
-> | null>(null);
+const isApplyingPreset = ref(false);
+const presetDirty = ref(false);
+const isUpdatingPreset = ref(false);
+const showSavePresetModal = ref(false);
+const newPresetName = ref("");
+const isSavingPreset = ref(false);
 
 const startBell = ref("bell");
 const milestoneFired = ref<Set<number>>(new Set()); // Track which milestones have fired
 const showSettings = ref(false);
-const showPresetSelector = ref(false); // New accordion for preset selection
 const wakeLock = ref<WakeLockSentinel | null>(null);
-const expandedIntervalIndex = ref(0); // Which interval accordion is open
 const noIntervalBells = ref(false); // Unlimited timer with no interval bells
 const warmUpCountdown = ref(0); // For displaying countdown during warm-up
-
-// Check if interval at index is disabled (after a "forever" interval)
-function isIntervalDisabled(idx: number): boolean {
-  for (let i = 0; i < idx; i++) {
-    if (intervals.value[i]?.repeats === 0) {
-      return true;
-    }
-  }
-  return false;
-}
-
-// Get interval summary for collapsed view
-function getIntervalSummary(int: TimerInterval): string {
-  if (int.repeats === 0) {
-    return `${int.durationMinutes}m bells (unlimited)`;
-  }
-  const total = int.durationMinutes * int.repeats;
-  return `${int.durationMinutes}m × ${int.repeats} = ${total}m total`;
-}
 
 // Post-session capture (global settings from localStorage)
 const captureMood = ref(false);
@@ -320,16 +313,84 @@ const categoryOptions = computed(() => {
   });
 });
 
-// When category changes, reset subcategory to first option
+// When category changes via user action, reset subcategory to first option
+// (Skipped while applying a preset or recovery draft so subcategory is preserved)
 watch(selectedCategory, (newCategory) => {
+  if (isApplyingPreset.value) return;
   const subs = getSubcategoriesForCategory(newCategory);
   if (subs.length > 0 && subs[0]) {
     selectedSubcategory.value = subs[0].slug;
   } else {
-    // Fallback if category has no subcategories
-    console.warn(`Category ${newCategory} has no subcategories defined`);
-    selectedSubcategory.value = newCategory; // Use category slug as fallback
+    selectedSubcategory.value = newCategory;
   }
+  presetDirty.value = true;
+});
+
+watch(
+  [selectedSubcategory, startBell, warmUpSeconds, noIntervalBells, practiceUrl],
+  () => {
+    if (!isApplyingPreset.value) presetDirty.value = true;
+  },
+);
+
+watch([captureMood, captureReflection], () => {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const saved = JSON.parse(localStorage.getItem("tada-settings") || "{}");
+    saved.captureMood = captureMood.value;
+    saved.captureReflection = captureReflection.value;
+    localStorage.setItem("tada-settings", JSON.stringify(saved));
+  } catch {
+    // Ignore storage errors
+  }
+});
+
+// Active category accent color for the count-up ring
+const ringStrokeColor = computed(() => {
+  return CATEGORY_DEFAULTS[selectedCategory.value]?.color ?? "#FFC83D";
+});
+
+// Visual bell track pills displayed directly beneath the timer ring
+const bellTrackNodes = computed<Array<{ label: string; accent: boolean }>>(() => {
+  const bellEmoji: Record<string, string> = {
+    bell: "🔔",
+    chime: "🎐",
+    gong: "🪘",
+    gong2: "🥁",
+    cymbal: "✨",
+    silence: "🔕",
+  };
+  const iconFor = (s: string) => bellEmoji[s.replace(/\.mp3$/i, "")] ?? "🔔";
+  const nodes: Array<{ label: string; accent: boolean }> = [];
+
+  if (warmUpSeconds.value > 0) {
+    nodes.push({ label: `⏳ ${warmUpSeconds.value}s`, accent: false });
+  }
+
+  if (noIntervalBells.value) {
+    nodes.push({ label: "🔕 Silent", accent: true });
+    if (timerMode.value === "unlimited") {
+      nodes.push({ label: "∞", accent: false });
+    }
+    return nodes;
+  }
+
+  if (timerMode.value === "unlimited") {
+    const first = intervals.value[0];
+    const mins = first?.durationMinutes ?? 10;
+    const icon = iconFor(first?.bellSound ?? "bell");
+    nodes.push({ label: `${icon} every ${mins}m`, accent: true });
+    nodes.push({ label: "∞", accent: false });
+  } else {
+    intervals.value.forEach((int, idx) => {
+      const repStr = int.repeats > 1 ? ` ×${int.repeats}` : "";
+      nodes.push({
+        label: `${int.durationMinutes}m${repStr} ${iconFor(int.bellSound)}`,
+        accent: idx === intervals.value.length - 1,
+      });
+    });
+  }
+  return nodes;
 });
 
 // Auto-determine timer mode from intervals:
@@ -350,93 +411,74 @@ watch(selectedPresetId, (newId) => {
     selectedPresetName.value = null;
   }
 });
-// Load settings from localStorage
+// Load settings, presets, query-launched category, and check recovery on mount
 onMounted(async () => {
-  // Wait for component to fully mount
   await nextTick();
 
+  let lastPresetId: string | null = null;
   try {
     const saved = localStorage.getItem("tada-settings");
     if (saved) {
       const settings = JSON.parse(saved);
-      // Global post-session capture settings
       if (typeof settings.captureMood === "boolean") {
         captureMood.value = settings.captureMood;
       }
       if (typeof settings.captureReflection === "boolean") {
         captureReflection.value = settings.captureReflection;
       }
-
-      // Load last used preset
-      if (settings.lastPresetId) {
-        console.log("[Sessions] Loading last preset:", settings.lastPresetId);
-        try {
-          const response = await $fetch<TimerPreset[]>("/api/presets");
-          console.log(
-            "[Sessions] API response type:",
-            typeof response,
-            "isArray:",
-            Array.isArray(response),
-          );
-          console.log("[Sessions] API response:", response);
-
-          const presets = Array.isArray(response) ? response : [];
-          console.log(
-            "[Sessions] Available presets:",
-            presets.map((p) => ({ id: p.id, name: p.name })),
-          );
-          const lastPreset = presets.find(
-            (p) => p.id === settings.lastPresetId,
-          );
-          console.log(
-            "[Sessions] Found preset:",
-            lastPreset?.name,
-            "ID:",
-            lastPreset?.id,
-          );
-          if (lastPreset) {
-            selectedPresetId.value = lastPreset.id;
-            console.log(
-              "[Sessions] About to call handlePresetSelect with:",
-              lastPreset.name,
-            );
-            handlePresetSelect(lastPreset);
-            console.log(
-              "[Sessions] Preset applied, selectedPresetName is now:",
-              selectedPresetName.value,
-            );
-          } else {
-            console.warn(
-              "[Sessions] No preset found with ID:",
-              settings.lastPresetId,
-            );
-          }
-        } catch (err) {
-          console.error("Failed to load last preset:", err);
-        }
-      } else {
-        console.log("[Sessions] No lastPresetId in settings");
+      if (typeof settings.lastPresetId === "string") {
+        lastPresetId = settings.lastPresetId;
       }
-    } else {
-      console.log("[Sessions] No tada-settings in localStorage");
     }
   } catch (error) {
     console.error("Failed to load timer settings:", error);
   }
 
-  // Check for interrupted session draft
-  checkForRecovery();
-});
+  // Fetch presets once for the responsive PresetDock
+  isLoadingPresets.value = true;
+  try {
+    const response = await $fetch<TimerPreset[]>("/api/presets");
+    presets.value = Array.isArray(response) ? response : [];
+  } catch (err) {
+    console.error("Failed to load presets:", err);
+    presets.value = [];
+  } finally {
+    isLoadingPresets.value = false;
+  }
 
-// Bell sounds
-const bellSounds = [
-  { value: "bell", label: "Bell" },
-  { value: "chime", label: "Chime" },
-  { value: "gong", label: "Gong" },
-  { value: "gong2", label: "Gong 2" },
-  { value: "cymbal", label: "Cymbal" },
-  { value: "silence", label: "None" },
-];
+  // If launched from Home RhythmDeck (?category=...), match a preset in that category first
+  const queryCategory =
+    typeof route.query["category"] === "string" ? route.query["category"] : "";
+  if (queryCategory) {
+    const matchedPreset = presets.value.find((p) => p.category === queryCategory);
+    if (matchedPreset) {
+      handlePresetSelect(matchedPreset);
+    } else if (CATEGORY_DEFAULTS[queryCategory]) {
+      isApplyingPreset.value = true;
+      selectedPresetId.value = null;
+      selectedPresetName.value = null;
+      selectedCategory.value = queryCategory;
+      const firstSub = getSubcategoriesForCategory(queryCategory)[0];
+      selectedSubcategory.value = firstSub?.slug ?? queryCategory;
+      await nextTick();
+      isApplyingPreset.value = false;
+      presetDirty.value = false;
+    }
+  } else if (lastPresetId) {
+    const lastPreset = presets.value.find((p) => p.id === lastPresetId);
+    if (lastPreset) {
+      handlePresetSelect(lastPreset);
+    }
+  } else if (presets.value[0]) {
+    handlePresetSelect(presets.value[0]);
+  }
+
+  // Check for interrupted session draft (silent resume vs ambiguous sheet)
+  const recovery = checkForRecovery();
+  if (recovery === "silent") {
+    handleRecoveryResume(true);
+  }
+});
 
 // Computed display values
 const displayTime = computed(() => {
@@ -882,6 +924,7 @@ function resetTimer() {
   sessionMood.value = null;
   sessionReflection.value = "";
   showPostSessionModal.value = false;
+  showSilentResumeBanner.value = false;
   sessionWallStart.value = null;
 }
 
@@ -1088,16 +1131,17 @@ async function saveSession(includeOvertime: boolean = true) {
 
 // --- Session recovery handlers ---
 
-function handleRecoveryResume() {
+function handleRecoveryResume(isSilent: boolean = false) {
   const draft = recoveredDraft.value;
   if (!draft) return;
 
-  // The crashed session's own sessionId is about to be replaced below, so
+  // The interrupted session's own sessionId is about to be replaced below, so
   // cancel its native alarms now — otherwise they're orphaned in AlarmManager
   // and fire alongside the newly-scheduled bells (duplicate bells).
   if (draft.sessionId) void notifications.cancel(draft.sessionId);
 
-  // Restore session configuration from draft
+  // Restore session configuration from draft without clobbering subcategory
+  isApplyingPreset.value = true;
   timerMode.value = draft.timerMode;
   selectedCategory.value = draft.selectedCategory;
   selectedSubcategory.value = draft.selectedSubcategory;
@@ -1108,8 +1152,12 @@ function handleRecoveryResume() {
   if (draft.presetName) selectedPresetName.value = draft.presetName;
   intervals.value = draft.intervals.map((int) => ({
     ...int,
+    bellSound: int.bellSound.replace(/\.mp3$/i, ""),
     customDuration: "",
   }));
+  nextTick(() => {
+    isApplyingPreset.value = false;
+  });
 
   // Close modal and set up timer state
   showRecoveryModal.value = false;
@@ -1125,15 +1173,29 @@ function handleRecoveryResume() {
   overtimeSeconds.value = 0;
   nextIntervalIndex.value = 0;
 
-  // Resume from accumulated elapsed time
-  pausedElapsed.value = draft.elapsedSeconds;
-  elapsedSeconds.value = draft.elapsedSeconds;
+  // Resume from live wall-clock elapsed time so backgrounded time counts
+  const liveElapsed = estimateLiveElapsed(draft);
+  pausedElapsed.value = liveElapsed;
+  elapsedSeconds.value = liveElapsed;
   sessionStartTime.value = Date.now();
   sessionWallStart.value = draft.sessionStartTime;
   sessionId.value = newSessionId();
 
+  // Show a calm, dismissible top banner when resumed silently
+  if (isSilent) {
+    const startDate = new Date(draft.sessionStartTime);
+    silentResumeStartLabel.value = `${String(startDate.getHours()).padStart(2, "0")}:${String(startDate.getMinutes()).padStart(2, "0")}`;
+    showSilentResumeBanner.value = true;
+  }
+
   // Re-persist and start updates
-  persistDraft({ ...draft, sessionId: sessionId.value, lastSeenAt: Date.now() });
+  persistDraft({
+    ...draft,
+    sessionId: sessionId.value,
+    elapsedSeconds: liveElapsed,
+    wasPaused: false,
+    lastSeenAt: Date.now(),
+  });
   startPeriodicUpdates(
     () => elapsedSeconds.value,
     () => isPaused.value,
@@ -1210,11 +1272,11 @@ function releaseWakeLock() {
   }
 }
 
-// Preset handling
+// Preset & drawer handlers
 
 function handlePresetSelect(preset: TimerPreset) {
-  console.log("[Sessions] Selecting preset:", preset.id, preset.name);
-  // Store preset name for headline
+  isApplyingPreset.value = true;
+  selectedPresetId.value = preset.id;
   selectedPresetName.value = preset.name;
 
   // Save to localStorage as last used preset
@@ -1223,7 +1285,6 @@ function handlePresetSelect(preset: TimerPreset) {
     const settings = JSON.parse(saved);
     settings.lastPresetId = preset.id;
     localStorage.setItem("tada-settings", JSON.stringify(settings));
-    console.log("[Sessions] Saved preset to localStorage:", preset.id);
   } catch (error) {
     console.error("Failed to save last preset:", error);
   }
@@ -1232,7 +1293,6 @@ function handlePresetSelect(preset: TimerPreset) {
   selectedCategory.value = preset.category || "mindfulness";
   selectedSubcategory.value = preset.subcategory || "sitting";
 
-  // Determine timer mode based on duration
   if (preset.durationSeconds) {
     timerMode.value = "fixed";
     targetMinutes.value = Math.floor(preset.durationSeconds / 60);
@@ -1240,35 +1300,94 @@ function handlePresetSelect(preset: TimerPreset) {
     timerMode.value = "unlimited";
   }
 
-  // Apply bell config if present
+  noIntervalBells.value = false;
   if (preset.bellConfig) {
     if (preset.bellConfig.startBell) {
-      startBell.value = preset.bellConfig.startBell.replace(".mp3", "");
+      startBell.value = preset.bellConfig.startBell.replace(/\.mp3$/i, "");
     }
     if (
       preset.bellConfig.intervalBells &&
-      Array.isArray(preset.bellConfig.intervalBells)
+      Array.isArray(preset.bellConfig.intervalBells) &&
+      preset.bellConfig.intervalBells.length > 0
     ) {
       intervals.value = preset.bellConfig.intervalBells.map((int) => ({
         durationMinutes: int.minutes,
-        repeats: int.repeats ?? 1, // Use saved repeats or default to 1
-        bellSound: int.sound || "bell.mp3",
+        repeats: int.repeats ?? (preset.durationSeconds ? 1 : 0),
+        bellSound: (int.sound || "bell").replace(/\.mp3$/i, ""),
         customDuration: "",
       }));
+      if (intervals.value.every((int) => int.bellSound === "silence")) {
+        noIntervalBells.value = true;
+      }
+    } else if (preset.durationSeconds) {
+      intervals.value = [
+        {
+          durationMinutes: Math.max(1, Math.round(preset.durationSeconds / 60)),
+          repeats: 1,
+          bellSound: startBell.value || "bell",
+          customDuration: "",
+        },
+      ];
+    } else {
+      intervals.value = [
+        { durationMinutes: 10, repeats: 0, bellSound: "bell", customDuration: "" },
+      ];
     }
   }
 
-  // Collapse preset selector after selection, expand settings for customization
-  showPresetSelector.value = false;
+  nextTick(() => {
+    isApplyingPreset.value = false;
+    presetDirty.value = false;
+  });
 }
 
-function openSavePresetDialog() {
-  if (!presetPickerRef.value) return;
+function handleSetMode(mode: "fixed" | "unlimited") {
+  timerMode.value = mode;
+  if (mode === "unlimited") {
+    const first = intervals.value[0] ?? {
+      durationMinutes: 10,
+      repeats: 0,
+      bellSound: "bell",
+      customDuration: "",
+    };
+    intervals.value = [{ ...first, repeats: 0 }];
+  } else {
+    intervals.value = intervals.value.map((int) => ({
+      ...int,
+      repeats: int.repeats === 0 ? 1 : int.repeats,
+    }));
+  }
+  presetDirty.value = true;
+}
 
-  // Check if any interval is "Forever" (repeats=0) - this means unlimited mode
+function handleUpdateInterval(
+  index: number,
+  patch: Partial<TimerInterval>,
+) {
+  const current = intervals.value[index];
+  if (!current) return;
+  intervals.value[index] = { ...current, ...patch };
+  presetDirty.value = true;
+}
+
+function handleAddInterval() {
+  intervals.value.push({
+    durationMinutes: 10,
+    repeats: 1,
+    bellSound: intervals.value[0]?.bellSound || "bell",
+    customDuration: "",
+  });
+  presetDirty.value = true;
+}
+
+function handleRemoveInterval(index: number) {
+  if (intervals.value.length <= 1) return;
+  intervals.value.splice(index, 1);
+  presetDirty.value = true;
+}
+
+function buildPresetPayload() {
   const hasForeverInterval = intervals.value.some((int) => int.repeats === 0);
-
-  // Calculate total duration from intervals (only if no "Forever" interval)
   let durationSeconds: number | null = null;
   if (!hasForeverInterval && timerMode.value === "fixed") {
     durationSeconds = intervals.value.reduce(
@@ -1276,9 +1395,7 @@ function openSavePresetDialog() {
       0,
     );
   }
-
-  // Gather current settings - matching schema structure
-  const presetData = {
+  return {
     category: selectedCategory.value,
     subcategory: selectedSubcategory.value,
     durationSeconds,
@@ -1289,15 +1406,84 @@ function openSavePresetDialog() {
         .filter((int) => int.durationMinutes > 0)
         .map((int) => ({
           minutes: int.durationMinutes,
-          sound: int.bellSound,
-          repeats: int.repeats, // Include repeats for preset restoration
+          sound: noIntervalBells.value ? "silence" : int.bellSound,
+          repeats: int.repeats,
         })),
     },
     backgroundAudio: null,
     isDefault: false,
   };
+}
 
-  presetPickerRef.value.openSaveDialog(presetData);
+async function handleUpdateCurrentPreset() {
+  if (!selectedPresetId.value || !selectedPresetName.value) return;
+  isUpdatingPreset.value = true;
+  try {
+    const updated = await $fetch<TimerPreset>(
+      `/api/presets/${selectedPresetId.value}`,
+      {
+        method: "PUT",
+        body: {
+          name: selectedPresetName.value,
+          ...buildPresetPayload(),
+        },
+      },
+    );
+    const idx = presets.value.findIndex((p) => p.id === updated.id);
+    if (idx !== -1) presets.value[idx] = updated;
+    presetDirty.value = false;
+    showSuccess(`Updated “${updated.name}”`);
+  } catch {
+    showError("Failed to update preset");
+  } finally {
+    isUpdatingPreset.value = false;
+  }
+}
+
+function openSavePresetDialog() {
+  newPresetName.value = "";
+  showSavePresetModal.value = true;
+}
+
+async function handleSaveNewPreset() {
+  const name = newPresetName.value.trim();
+  if (!name) return;
+  isSavingPreset.value = true;
+  try {
+    const created = await $fetch<TimerPreset>("/api/presets", {
+      method: "POST",
+      body: {
+        name,
+        ...buildPresetPayload(),
+      },
+    });
+    presets.value.push(created);
+    selectedPresetId.value = created.id;
+    selectedPresetName.value = created.name;
+    presetDirty.value = false;
+    showSavePresetModal.value = false;
+    showSuccess(`Saved “${created.name}”`);
+  } catch {
+    showError("Failed to save preset");
+  } finally {
+    isSavingPreset.value = false;
+  }
+}
+
+async function handleDeletePreset(preset: TimerPreset) {
+  if (!confirm(`Delete “${preset.name}” preset?`)) return;
+  try {
+    await $fetch<unknown>(`/api/presets/${preset.id}`, { method: "DELETE" });
+    presets.value = presets.value.filter((p) => p.id !== preset.id);
+    if (selectedPresetId.value === preset.id) {
+      selectedPresetId.value = null;
+      selectedPresetName.value = null;
+      presetDirty.value = false;
+    }
+    showSuccess("Preset deleted");
+  } catch {
+    showError("Failed to delete preset");
+  }
 }
 
 // Cleanup on unmount
@@ -1313,765 +1499,447 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center min-h-[70vh]">
-    <!-- Large emoji display during timer -->
-    <div v-if="isRunning" class="text-6xl mb-4 animate-pulse">
-      {{ currentEmoji }}
+  <div class="w-full max-w-4xl mx-auto flex flex-col items-center">
+    <!-- TOP: Responsive Icon Preset Dock (6 slots on phone, all presets on tablet/web) -->
+    <div v-if="!isRunning" class="w-full mb-4">
+      <SessionsPresetDock
+        :presets="presets"
+        :selected-preset-id="selectedPresetId"
+        :is-loading="isLoadingPresets"
+        @select="handlePresetSelect"
+        @delete="handleDeletePreset"
+        @save-new="openSavePresetDialog"
+      />
     </div>
 
-    <!-- HEADLINE: Current Timer Name & Description (only when not running) -->
-    <div v-if="!isRunning" class="w-full max-w-md px-4 mb-6 text-center">
-      <div class="flex items-center justify-center gap-3 mb-2">
-        <span class="text-3xl">{{ currentEmoji }}</span>
-        <h1 class="text-2xl font-semibold text-stone-800 dark:text-stone-100">
-          {{ currentPresetName }}
-        </h1>
-      </div>
-      <p class="text-sm text-stone-500 dark:text-stone-400 mb-1">
-        {{ currentPresetDescription }}
-      </p>
-      <HelpLink search="timer" label="Need help?" />
-    </div>
-
-    <!-- SECTION 1: Preset Selector Accordion (only when not running) -->
-    <div v-if="!isRunning" class="w-full max-w-md px-4 mb-4">
-      <button
-        class="w-full flex items-center justify-between px-4 py-3 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
-        @click="showPresetSelector = !showPresetSelector"
-      >
-        <div class="flex items-center gap-2">
-          <span class="text-lg">⏱️</span>
-          <span class="text-sm font-medium text-stone-700 dark:text-stone-300">
-            Choose Timer Preset
-          </span>
+    <!-- Calm dismissible banner when a recent backgrounded session silently resumed -->
+    <div
+      v-if="showSilentResumeBanner && isRunning"
+      class="w-full max-w-md mb-4 px-3.5 py-2.5 rounded-2xl bg-lotus-teal/15 border border-lotus-teal/40 flex items-center justify-between gap-3"
+      role="status"
+    >
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-lotus-teal">
+          Kept counting while backgrounded
         </div>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="h-5 w-5 text-stone-500 dark:text-stone-400 transition-transform"
-          :class="{ 'rotate-180': showPresetSelector }"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
-      </button>
-
-      <!-- Preset Selector Panel -->
-      <div
-        v-show="showPresetSelector"
-        class="mt-2 p-4 rounded-lg bg-stone-50 dark:bg-stone-800/50"
-      >
-        <TimerPresetPicker
-          ref="presetPickerRef"
-          v-model="selectedPresetId"
-          @select="handlePresetSelect"
-        />
-      </div>
-    </div>
-
-    <!-- SECTION 2: Timer Settings Accordion (only when not running) -->
-    <div v-if="!isRunning" class="w-full max-w-md px-4 mb-6">
-      <button
-        class="w-full flex items-center justify-between px-4 py-3 rounded-lg bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 transition-colors"
-        @click="showSettings = !showSettings"
-      >
-        <div class="flex items-center gap-2">
-          <span class="text-lg">⚙️</span>
-          <span class="text-sm font-medium text-stone-700 dark:text-stone-300">
-            Timer Settings
-          </span>
-        </div>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="h-5 w-5 text-stone-500 dark:text-stone-400 transition-transform"
-          :class="{ 'rotate-180': showSettings }"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
-      </button>
-
-      <!-- Settings Panel -->
-      <div
-        v-show="showSettings"
-        class="mt-2 p-4 rounded-lg bg-stone-50 dark:bg-stone-800/50 space-y-5"
-      >
-        <!-- Category selector -->
-        <div>
-          <label
-            class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-2"
-          >
-            Category
-          </label>
-          <div class="flex flex-wrap gap-2">
-            <button
-              v-for="cat in categoryOptions"
-              :key="cat.value"
-              class="px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-              :class="
-                selectedCategory === cat.value
-                  ? 'ring-2 ring-offset-2 dark:ring-offset-stone-900'
-                  : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
-              "
-              :style="
-                selectedCategory === cat.value
-                  ? {
-                      backgroundColor: cat.color + '20',
-                      color: cat.color,
-                      borderColor: cat.color,
-                    }
-                  : {}
-              "
-              @click="selectedCategory = cat.value"
-            >
-              <span>{{ cat.icon }}</span>
-              <span>{{ cat.label }}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Subcategory selector -->
-        <div>
-          <label
-            class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-2"
-          >
-            Activity Type
-          </label>
-          <div class="flex flex-wrap gap-2">
-            <button
-              v-for="cat in subcategoryOptions"
-              :key="cat.value"
-              class="px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5"
-              :class="
-                selectedSubcategory === cat.value
-                  ? 'bg-tada-100/30 dark:bg-tada-600/20 text-tada-700 dark:text-tada-300 ring-2 ring-tada-500 dark:ring-tada-500'
-                  : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
-              "
-              @click="selectedSubcategory = cat.value"
-            >
-              <span>{{ cat.icon }}</span>
-              <span>{{ cat.label }}</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Practice URL (optional) -->
-        <div>
-          <label
-            class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-2"
-          >
-            Practice Link
-            <span class="text-stone-400 font-normal">(optional)</span>
-          </label>
-          <div class="flex gap-2">
-            <input
-              v-model="practiceUrl"
-              type="url"
-              placeholder="YouTube, Insight Timer, Spotify..."
-              class="flex-1 px-3 py-2 rounded-lg text-sm border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-700 text-stone-800 dark:text-stone-100 placeholder-stone-400"
-            />
-            <button
-              v-if="practiceUrl"
-              type="button"
-              class="px-3 py-2 rounded-lg text-sm bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600"
-              title="Clear"
-              @click="
-                practiceUrl = '';
-                practiceTitle = '';
-                practiceMetadata = null;
-              "
-            >
-              ✕
-            </button>
-          </div>
-
-          <!-- Link Preview -->
-          <div
-            v-if="isFetchingLinkPreview"
-            class="mt-2 flex items-center gap-2 text-sm text-stone-500"
-          >
-            <div
-              class="animate-spin h-4 w-4 border-2 border-stone-300 border-t-transparent rounded-full"
-            ></div>
-            <span>Fetching preview...</span>
-          </div>
-          <div v-else-if="practiceMetadata" class="mt-2">
-            <PracticeLinkPreview
-              :url="practiceUrl"
-              :metadata="practiceMetadata"
-              compact
-            />
-          </div>
-
-          <!-- Title override (only show if no auto-title or user wants to edit) -->
-          <input
-            v-if="
-              practiceUrl &&
-              (!practiceMetadata?.title ||
-                practiceTitle !== practiceMetadata?.title)
-            "
-            v-model="practiceTitle"
-            type="text"
-            placeholder="Title (optional - auto-detected if available)"
-            class="mt-2 w-full px-3 py-2 rounded-lg text-sm border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-700 text-stone-800 dark:text-stone-100 placeholder-stone-400"
-          />
-        </div>
-
-        <hr class="border-stone-200 dark:border-stone-700" />
-
-        <!-- Warm-up selector -->
-        <div>
-          <label
-            class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-2"
-            >Warm-up</label
-          >
-          <div class="flex flex-wrap gap-2">
-            <button
-              v-for="sec in [0, 5, 10, 20]"
-              :key="sec"
-              class="px-2 py-1 rounded text-xs font-medium transition-colors"
-              :class="
-                warmUpSeconds === sec && !customWarmUpSeconds
-                  ? 'bg-tada-100/30 dark:bg-tada-600/20 text-tada-700 dark:text-tada-300'
-                  : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
-              "
-              @click="
-                warmUpSeconds = sec;
-                customWarmUpSeconds = '';
-              "
-            >
-              {{ sec === 0 ? "None" : sec + "s" }}
-            </button>
-            <input
-              v-model="customWarmUpSeconds"
-              type="number"
-              placeholder="Custom"
-              min="0"
-              class="w-16 px-2 py-1 rounded text-xs border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-700 text-stone-800 dark:text-stone-100"
-              @input="warmUpSeconds = parseInt(customWarmUpSeconds) || 0"
-            />
-          </div>
-        </div>
-
-        <!-- Start Bell -->
-        <div>
-          <label
-            class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-2"
-            >Start Bell</label
-          >
-          <div class="flex flex-wrap gap-2">
-            <button
-              v-for="sound in bellSounds"
-              :key="sound.value"
-              class="px-2 py-1 rounded text-xs font-medium transition-colors"
-              :class="
-                startBell === sound.value
-                  ? 'bg-tada-100/30 dark:bg-tada-600/20 text-tada-700 dark:text-tada-300'
-                  : 'bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-600'
-              "
-              @click="
-                startBell = sound.value;
-                previewBellSound(sound.value);
-              "
-            >
-              {{ sound.label }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Intervals section -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label
-              class="block text-xs font-medium text-stone-600 dark:text-stone-300"
-              >Intervals</label
-            >
-            <!-- No bells toggle -->
-            <button
-              class="text-xs transition-colors"
-              :class="
-                noIntervalBells
-                  ? 'text-tada-600 dark:text-tada-400'
-                  : 'text-stone-400 dark:text-stone-500 hover:text-stone-600 dark:hover:text-stone-300'
-              "
-              @click="noIntervalBells = !noIntervalBells"
-            >
-              {{ noIntervalBells ? "🔕 No bells" : "🔔 With bells" }}
-            </button>
-          </div>
-
-          <!-- Interval accordion rows -->
-          <div
-            class="space-y-2"
-            :class="{ 'opacity-40 pointer-events-none': noIntervalBells }"
-          >
-            <div
-              v-for="(int, idx) in intervals"
-              :key="idx"
-              class="rounded-lg bg-stone-100 dark:bg-stone-700/50 overflow-hidden transition-opacity"
-              :class="{
-                'opacity-40 pointer-events-none': isIntervalDisabled(idx),
-              }"
-            >
-              <!-- Accordion header (always visible) -->
-              <button
-                class="w-full px-3 py-2 flex items-center justify-between text-left"
-                @click="
-                  expandedIntervalIndex =
-                    expandedIntervalIndex === idx ? -1 : idx
-                "
-              >
-                <div class="flex items-center gap-2">
-                  <span
-                    class="text-xs font-medium text-stone-500 dark:text-stone-400"
-                    >{{ idx + 1 }}.</span
-                  >
-                  <span class="text-xs text-stone-700 dark:text-stone-200">{{
-                    getIntervalSummary(int)
-                  }}</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span
-                    v-if="intervals.length > 1"
-                    class="text-xs text-stone-400 hover:text-red-500"
-                    @click.stop="intervals.splice(idx, 1)"
-                    >×</span
-                  >
-                  <svg
-                    class="w-4 h-4 text-stone-400 transition-transform"
-                    :class="{ 'rotate-180': expandedIntervalIndex === idx }"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </div>
-              </button>
-
-              <!-- Accordion content (expanded) -->
-              <div
-                v-show="expandedIntervalIndex === idx"
-                class="px-3 pb-3 space-y-3 border-t border-stone-200 dark:border-stone-600"
-              >
-                <!-- Duration selector -->
-                <div class="pt-2">
-                  <label
-                    class="block text-xs text-stone-500 dark:text-stone-400 mb-1"
-                    >Duration</label
-                  >
-                  <div class="flex flex-wrap gap-1.5">
-                    <button
-                      v-for="mins in [3, 5, 6, 10, 15, 20, 30]"
-                      :key="mins"
-                      class="px-2 py-1 rounded text-xs font-medium transition-colors"
-                      :class="
-                        int.durationMinutes === mins && !int.customDuration
-                          ? 'bg-tada-100/30 dark:bg-tada-600/20 text-tada-700 dark:text-tada-300'
-                          : 'bg-white dark:bg-stone-600 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-500'
-                      "
-                      @click="
-                        int.durationMinutes = mins;
-                        int.customDuration = '';
-                      "
-                    >
-                      {{ mins }}m
-                    </button>
-                    <input
-                      v-model="int.customDuration"
-                      type="number"
-                      placeholder="Custom"
-                      min="1"
-                      class="w-16 px-2 py-1 rounded text-xs border border-stone-300 dark:border-stone-500 bg-white dark:bg-stone-600 text-stone-800 dark:text-stone-100"
-                      @input="
-                        int.durationMinutes =
-                          parseInt(int.customDuration) || int.durationMinutes
-                      "
-                    />
-                  </div>
-                </div>
-
-                <!-- Repeats selector -->
-                <div>
-                  <label
-                    class="block text-xs text-stone-500 dark:text-stone-400 mb-1"
-                    >Repeats</label
-                  >
-                  <div class="flex items-center gap-2">
-                    <button
-                      class="px-2 py-1 rounded text-xs font-medium transition-colors"
-                      :class="
-                        int.repeats === 0
-                          ? 'bg-tada-100/30 dark:bg-tada-600/20 text-tada-700 dark:text-tada-300'
-                          : 'bg-white dark:bg-stone-600 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-500'
-                      "
-                      @click="int.repeats = 0"
-                    >
-                      Forever
-                    </button>
-                    <div class="flex items-center gap-1">
-                      <input
-                        :value="int.repeats || ''"
-                        type="number"
-                        min="1"
-                        placeholder="×"
-                        class="w-12 px-2 py-1 rounded text-xs border border-stone-300 dark:border-stone-500 bg-white dark:bg-stone-600 text-stone-800 dark:text-stone-100 text-center"
-                        @input="
-                          int.repeats =
-                            parseInt(
-                              ($event.target as HTMLInputElement).value,
-                            ) || 0
-                        "
-                      />
-                      <span class="text-xs text-stone-500 dark:text-stone-400"
-                        >times</span
-                      >
-                    </div>
-                  </div>
-                </div>
-
-                <!-- End Bell -->
-                <div>
-                  <label
-                    class="block text-xs text-stone-500 dark:text-stone-400 mb-1"
-                    >End Bell</label
-                  >
-                  <div class="flex flex-wrap gap-1.5">
-                    <button
-                      v-for="sound in bellSounds"
-                      :key="sound.value"
-                      class="px-2 py-1 rounded text-xs font-medium transition-colors"
-                      :class="
-                        int.bellSound === sound.value
-                          ? 'bg-tada-100/30 dark:bg-tada-600/20 text-tada-700 dark:text-tada-300'
-                          : 'bg-white dark:bg-stone-600 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-stone-500'
-                      "
-                      @click="
-                        int.bellSound = sound.value;
-                        previewBellSound(sound.value);
-                      "
-                    >
-                      {{ sound.label }}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Add interval button -->
-            <button
-              v-if="!intervals.some((i) => i.repeats === 0)"
-              class="w-full px-3 py-2 rounded-lg border-2 border-dashed border-stone-300 dark:border-stone-600 text-xs font-medium text-stone-500 dark:text-stone-400 hover:border-tada-500 hover:text-tada-600 dark:hover:border-tada-400 dark:hover:text-tada-400 transition-colors"
-              @click="
-                intervals.push({
-                  durationMinutes: 10,
-                  repeats: 1,
-                  bellSound: 'bell',
-                  customDuration: '',
-                });
-                expandedIntervalIndex = intervals.length - 1;
-              "
-            >
-              + Add Interval
-            </button>
-          </div>
-        </div>
-
-        <!-- End of session options (styled as toggles) -->
-        <div
-          class="pt-2 border-t border-stone-200 dark:border-stone-700 space-y-3"
-        >
-          <div class="flex items-center justify-between">
-            <span class="text-xs text-stone-600 dark:text-stone-300"
-              >Ending Reflection</span
-            >
-            <button
-              class="relative w-10 h-5 rounded-full transition-colors"
-              :class="
-                captureReflection
-                  ? 'bg-tada-600'
-                  : 'bg-stone-300 dark:bg-stone-600'
-              "
-              @click="captureReflection = !captureReflection"
-            >
-              <span
-                class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform"
-                :class="{ 'translate-x-5': captureReflection }"
-              />
-            </button>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-xs text-stone-600 dark:text-stone-300"
-              >Ending Mood</span
-            >
-            <button
-              class="relative w-10 h-5 rounded-full transition-colors"
-              :class="
-                captureMood ? 'bg-tada-600' : 'bg-stone-300 dark:bg-stone-600'
-              "
-              @click="captureMood = !captureMood"
-            >
-              <span
-                class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform"
-                :class="{ 'translate-x-5': captureMood }"
-              />
-            </button>
-          </div>
-        </div>
-
-        <!-- Save as Preset button -->
-        <button
-          class="w-full py-2.5 rounded-lg border-2 border-dashed border-stone-300 dark:border-stone-600 text-sm font-medium text-stone-500 dark:text-stone-400 hover:border-tada-500 hover:text-tada-600 dark:hover:border-tada-400 dark:hover:text-tada-400 transition-colors"
-          @click="openSavePresetDialog"
-        >
-          💾 Save as Preset
-        </button>
-      </div>
-    </div>
-
-    <!-- Timer display -->
-    <div class="relative mb-8 flex flex-col items-center justify-center">
-      <!-- Progress ring (fills per interval, resets) -->
-      <svg class="w-64 h-64 transform -rotate-90" viewBox="0 0 100 100">
-        <!-- Background circle (empty state) -->
-        <circle
-          class="text-stone-200 dark:text-stone-700"
-          stroke="currentColor"
-          stroke-width="4"
-          fill="none"
-          r="45"
-          cx="50"
-          cy="50"
-        />
-        <!-- Progress circle (fills clockwise as time elapses) -->
-        <circle
-          :key="`interval-${nextIntervalIndex}`"
-          class="text-tada-500 dark:text-tada-400 transition-all duration-300"
-          stroke="currentColor"
-          stroke-width="4"
-          stroke-linecap="round"
-          fill="none"
-          r="45"
-          cx="50"
-          cy="50"
-          :stroke-dasharray="283"
-          :stroke-dashoffset="
-            283 - (Math.min(100, intervalProgress) / 100) * 283
-          "
-        />
-      </svg>
-
-      <!-- Time display (centered on ring) -->
-      <div class="absolute inset-0 flex flex-col items-center justify-center">
-        <span
-          v-if="isWarmingUp"
-          class="font-mono font-light tracking-tight text-5xl text-stone-500 dark:text-stone-400"
-        >
-          -{{ warmUpCountdown }}
-        </span>
-        <span
-          v-else
-          class="font-mono font-light tracking-tight text-5xl text-stone-800 dark:text-stone-100"
-        >
-          {{ displayTime }}
-        </span>
-        <div v-if="!isWarmingUp" class="flex items-center gap-3 mt-1">
-          <span class="text-xs text-stone-500 dark:text-stone-400"
-            >elapsed</span
-          >
-          <span
-            v-if="ringsCount > 0"
-            class="text-xs text-stone-500 dark:text-stone-400"
-            >🔔 {{ ringsCount }}</span
-          >
-        </div>
-        <div
-          v-if="isWarmingUp"
-          class="mt-1 text-xs text-stone-500 dark:text-stone-400"
-        >
-          settling in…
-        </div>
-        <div
-          v-if="isOvertime"
-          class="mt-1 text-xs text-stone-500 dark:text-stone-400"
-        >
-          +{{ overtimeDisplay }} overtime
+        <div class="text-[11px] text-text-light-secondary dark:text-text-dark-secondary truncate">
+          {{ currentPresetName }} · started {{ silentResumeStartLabel }}
         </div>
       </div>
-    </div>
-
-    <!-- Controls -->
-    <div class="flex gap-4">
-      <!-- Not running state -->
-      <template v-if="!isRunning">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button
-          aria-label="Start timer"
-          class="w-20 h-20 rounded-full bg-tada-600 hover:opacity-90 text-stone-900 dark:bg-tada-600 dark:text-stone-900 dark:hover:opacity-90 flex items-center justify-center shadow-lg transition-colors"
-          @click="startTimer"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-10 w-10"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </button>
-      </template>
-
-      <!-- Running state -->
-      <template v-else>
-        <!-- Pause/Resume -->
-        <button
-          :aria-label="isPaused ? 'Resume timer' : 'Pause timer'"
-          class="w-16 h-16 rounded-full bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-200 flex items-center justify-center shadow transition-colors"
-          @click="isPaused ? resumeTimer() : pauseTimer()"
-        >
-          <svg
-            v-if="!isPaused"
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-8 w-8"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-          </svg>
-          <svg
-            v-else
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-8 w-8"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M8 5v14l11-7z" />
-          </svg>
-        </button>
-
-        <!-- Stop / Save -->
-        <button
-          aria-label="Stop and save"
-          :disabled="isSaving"
-          class="w-20 h-20 rounded-full bg-tada-600 hover:opacity-90 text-stone-900 dark:bg-tada-600 dark:text-stone-900 dark:hover:opacity-90 disabled:bg-stone-300 disabled:cursor-not-allowed flex items-center justify-center shadow-lg transition-colors"
+          type="button"
+          class="px-3 py-1 rounded-full text-xs font-bold bg-lotus-teal text-cosmic-void hover:opacity-90 transition-opacity"
           @click="requestSave(true)"
         >
-          <svg
-            v-if="!isSaving"
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-10 w-10"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
-          <div
-            v-else
-            class="animate-spin rounded-full h-8 w-8 border-2 border-white border-t-transparent"
-          />
+          Finish
         </button>
-
-        <!-- Reset -->
         <button
-          class="w-16 h-16 rounded-full bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-200 flex items-center justify-center shadow transition-colors"
-          @click="resetTimer"
+          type="button"
+          class="p-1 text-xs text-text-light-muted dark:text-text-dark-muted hover:text-text-light-primary"
+          aria-label="Dismiss notice"
+          @click="showSilentResumeBanner = false"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="h-8 w-8"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-          </svg>
+          ✕
         </button>
-      </template>
+      </div>
     </div>
 
-    <!-- Session recovery modal -->
+    <!-- Main stage: centered column on phone and web (settings always sit below timer) -->
     <div
-      v-if="showRecoveryModal"
-      class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+      class="w-full flex flex-col items-center"
+      :class="isRunning ? 'justify-center min-h-[60vh]' : 'gap-5'"
     >
-      <div
-        class="bg-white dark:bg-stone-800 rounded-2xl shadow-xl max-w-md w-full p-6 space-y-6"
-      >
-        <h2
-          class="text-xl font-semibold text-stone-800 dark:text-stone-100 text-center"
-        >
-          Session interrupted
-        </h2>
-
-        <p class="text-sm text-stone-600 dark:text-stone-400 text-center">
-          You had a
-          <strong class="text-stone-800 dark:text-stone-100">{{
-            recoveredDescription
-          }}</strong>
-          session in progress.
-        </p>
-
-        <div class="text-center">
-          <span class="font-mono text-3xl text-stone-800 dark:text-stone-100">
-            {{ recoveredDisplayTime }}
-          </span>
-          <p class="text-xs text-stone-500 dark:text-stone-400 mt-1">
-            elapsed
+      <!-- Left / Center column: Preset title, Count-up Ring, Bell Track, Controls -->
+      <div class="flex flex-col items-center">
+        <!-- Selected preset headline -->
+        <div class="text-center mb-2">
+          <div class="inline-flex items-center gap-2">
+            <span class="text-2xl leading-none">{{ currentEmoji }}</span>
+            <h1 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary">
+              {{ currentPresetName }}
+            </h1>
+          </div>
+          <p class="text-xs text-text-light-muted dark:text-text-dark-muted mt-0.5">
+            {{ currentPresetDescription }}
           </p>
         </div>
 
-        <div class="space-y-3">
-          <button
-            class="w-full px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-medium transition-all shadow-md"
-            @click="handleRecoveryResume"
+        <!-- Timer display ring -->
+        <div class="relative my-3 flex flex-col items-center justify-center">
+          <svg
+            class="w-56 h-56 sm:w-64 sm:h-64 transform -rotate-90"
+            viewBox="0 0 100 100"
           >
-            Resume session
-          </button>
+            <!-- Background circle -->
+            <circle
+              class="text-text-light-muted/20 dark:text-text-dark-muted/20"
+              stroke="currentColor"
+              stroke-width="4.5"
+              fill="none"
+              r="45"
+              cx="50"
+              cy="50"
+            />
+            <!-- Progress circle (category-tinted, fills clockwise per interval) -->
+            <circle
+              :key="`interval-${nextIntervalIndex}`"
+              class="transition-all duration-300"
+              :style="{ stroke: ringStrokeColor }"
+              stroke-width="4.8"
+              stroke-linecap="round"
+              fill="none"
+              r="45"
+              cx="50"
+              cy="50"
+              :stroke-dasharray="283"
+              :stroke-dashoffset="
+                283 - (Math.min(100, intervalProgress) / 100) * 283
+              "
+            />
+          </svg>
 
-          <button
-            class="w-full px-6 py-3 rounded-xl bg-stone-200 dark:bg-stone-700 hover:bg-stone-300 dark:hover:bg-stone-600 text-stone-700 dark:text-stone-200 font-medium transition-all"
-            @click="handleRecoverySave"
-          >
-            Save {{ recoveredDisplayTime }} and complete
-          </button>
+          <!-- Centered readout -->
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span
+              class="text-2xl mb-1 leading-none"
+              :class="{ 'animate-pulse': isRunning && !isPaused }"
+            >
+              {{ currentEmoji }}
+            </span>
+            <span
+              v-if="isWarmingUp"
+              class="font-mono font-light tracking-tight text-5xl text-text-light-muted dark:text-text-dark-muted"
+            >
+              -{{ warmUpCountdown }}
+            </span>
+            <span
+              v-else
+              class="font-mono font-light tracking-tight text-5xl text-text-light-primary dark:text-text-dark-primary"
+            >
+              {{ displayTime }}
+            </span>
+            <div v-if="!isWarmingUp" class="flex items-center gap-2.5 mt-1">
+              <span class="text-xs text-text-light-muted dark:text-text-dark-muted">
+                {{
+                  isPaused
+                    ? "paused"
+                    : isRunning
+                      ? "elapsed"
+                      : "counts up"
+                }}
+              </span>
+              <span
+                v-if="ringsCount > 0"
+                class="text-xs font-semibold text-gold-light dark:text-gold-dark"
+              >
+                🔔 {{ ringsCount }}
+              </span>
+            </div>
+            <div
+              v-if="isWarmingUp"
+              class="mt-1 text-xs text-text-light-muted dark:text-text-dark-muted"
+            >
+              settling in…
+            </div>
+            <div
+              v-if="isOvertime"
+              class="mt-1 text-xs font-medium text-gold-light dark:text-gold-dark"
+            >
+              +{{ overtimeDisplay }} overtime
+            </div>
+          </div>
+        </div>
 
-          <button
-            class="w-full px-4 py-2 text-sm text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors"
-            @click="handleRecoveryDiscard"
-          >
-            Discard session
-          </button>
+        <!-- Visual Bell Track strip -->
+        <div
+          v-if="bellTrackNodes.length > 0"
+          class="flex items-center justify-center flex-wrap gap-1.5 mb-5"
+          aria-label="Bell schedule preview"
+        >
+          <template v-for="(node, idx) in bellTrackNodes" :key="idx">
+            <span
+              v-if="idx > 0"
+              class="text-xs text-text-light-muted dark:text-text-dark-muted"
+              aria-hidden="true"
+            >
+              →
+            </span>
+            <span
+              class="px-2.5 py-1 rounded-full text-xs font-semibold border"
+              :class="
+                node.accent
+                  ? 'bg-gold-highlight/30 dark:bg-gold-dark/15 border-gold-light/45 dark:border-gold-dark/45 text-gold-light dark:text-gold-dark'
+                  : 'bg-white/75 dark:bg-cosmic-indigo/80 border-text-light-muted/15 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary'
+              "
+            >
+              {{ node.label }}
+            </span>
+          </template>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="flex items-center justify-center gap-4 mb-2">
+          <!-- Not running state -->
+          <template v-if="!isRunning">
+            <button
+              type="button"
+              aria-label="Start timer"
+              class="w-20 h-20 rounded-full bg-gold-light dark:bg-gold-dark hover:opacity-95 text-text-light-primary dark:text-cosmic-void flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+              @click="startTimer"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-10 w-10 ml-1"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </button>
+          </template>
+
+          <!-- Running state -->
+          <template v-else>
+            <!-- Pause/Resume -->
+            <button
+              type="button"
+              :aria-label="isPaused ? 'Resume timer' : 'Pause timer'"
+              class="w-16 h-16 rounded-full bg-white/85 dark:bg-cosmic-indigo border border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-primary dark:text-text-dark-primary flex items-center justify-center shadow transition-colors hover:border-gold-light dark:hover:border-gold-dark"
+              @click="isPaused ? resumeTimer() : pauseTimer()"
+            >
+              <svg
+                v-if="!isPaused"
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-7 w-7"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+              </svg>
+              <svg
+                v-else
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-7 w-7 ml-0.5"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </button>
+
+            <!-- Stop / Save -->
+            <button
+              type="button"
+              aria-label="Stop and save"
+              :disabled="isSaving"
+              class="w-20 h-20 rounded-full bg-gold-light dark:bg-gold-dark hover:opacity-95 text-text-light-primary dark:text-cosmic-void disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center shadow-lg transition-transform hover:scale-105"
+              @click="requestSave(true)"
+            >
+              <svg
+                v-if="!isSaving"
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-10 w-10"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.4"
+                  d="M5 13l4 4L19 7"
+                />
+              </svg>
+              <div
+                v-else
+                class="animate-spin rounded-full h-8 w-8 border-2 border-current border-t-transparent"
+              />
+            </button>
+
+            <!-- Reset -->
+            <button
+              type="button"
+              aria-label="Reset timer"
+              class="w-16 h-16 rounded-full bg-white/85 dark:bg-cosmic-indigo border border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-primary dark:text-text-dark-primary flex items-center justify-center shadow transition-colors hover:border-gold-light dark:hover:border-gold-dark"
+              @click="resetTimer"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-7 w-7"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
+              </svg>
+            </button>
+          </template>
+        </div>
+
+        <div v-if="!isRunning" class="mt-1">
+          <HelpLink search="timer" label="Need help?" />
         </div>
       </div>
+
+      <!-- Below timer: Preset-Owned Tactile Settings Drawer -->
+      <div v-if="!isRunning" class="w-full max-w-lg">
+        <SessionsPresetSettingsDrawer
+          v-model:open="showSettings"
+          v-model:selected-category="selectedCategory"
+          v-model:selected-subcategory="selectedSubcategory"
+          v-model:no-interval-bells="noIntervalBells"
+          v-model:start-bell="startBell"
+          v-model:warm-up-seconds="warmUpSeconds"
+          v-model:capture-mood="captureMood"
+          v-model:capture-reflection="captureReflection"
+          v-model:practice-url="practiceUrl"
+          v-model:practice-title="practiceTitle"
+          :preset-name="currentPresetName"
+          :has-selected-preset="Boolean(selectedPresetId)"
+          :is-dirty="presetDirty"
+          :is-updating-preset="isUpdatingPreset"
+          :category-options="categoryOptions"
+          :subcategory-options="subcategoryOptions"
+          :timer-mode="timerMode"
+          :intervals="intervals"
+          :practice-metadata="practiceMetadata"
+          :is-fetching-link-preview="isFetchingLinkPreview"
+          @clear-practice-link="
+            practiceUrl = '';
+            practiceTitle = '';
+            practiceMetadata = null;
+          "
+          @set-mode="handleSetMode"
+          @update-interval="handleUpdateInterval"
+          @add-interval="handleAddInterval"
+          @remove-interval="handleRemoveInterval"
+          @preview-bell="previewBellSound"
+          @update-preset="handleUpdateCurrentPreset"
+          @save-new-preset="openSavePresetDialog"
+        />
+      </div>
     </div>
+
+    <!-- Calm Ambiguous Session Recovery Sheet -->
+    <Teleport to="body">
+      <div
+        v-if="showRecoveryModal"
+        class="fixed inset-0 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center z-50"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Recover interrupted session"
+          class="w-full sm:max-w-md bg-pearl-base dark:bg-cosmic-indigo border-t sm:border border-text-light-muted/20 dark:border-text-dark-muted/25 rounded-t-3xl sm:rounded-2xl p-6 pb-8 sm:pb-6 shadow-2xl space-y-4"
+        >
+          <div
+            class="sm:hidden w-10 h-1 rounded-full bg-text-light-muted/30 dark:bg-text-dark-muted/30 mx-auto"
+            aria-hidden="true"
+          />
+
+          <div>
+            <h2 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary">
+              Welcome back to {{ currentEmoji }} {{ recoveredDescription }}
+            </h2>
+            <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary mt-1">
+              Started at <strong>{{ recoveredStartTimeLabel }}</strong>. Choose whether to save what you already completed or keep counting.
+            </p>
+          </div>
+
+          <div
+            class="flex items-center justify-between px-4 py-3 rounded-2xl bg-white/85 dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25"
+          >
+            <div>
+              <div class="font-mono text-2xl font-semibold text-text-light-primary dark:text-text-dark-primary">
+                {{ recoveredDisplayTime }}
+              </div>
+              <div class="text-xs text-text-light-muted dark:text-text-dark-muted">
+                {{ recoveredStartTimeLabel }} → {{ recoveredEndTimeLabel }}
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-lotus-teal">
+              ✓ Saves at {{ recoveredStartTimeLabel }}
+            </span>
+          </div>
+
+          <div class="space-y-2.5">
+            <button
+              type="button"
+              class="w-full px-5 py-3 rounded-2xl bg-gold-light dark:bg-gold-dark text-text-light-primary dark:text-cosmic-void font-bold text-sm hover:opacity-95 transition-opacity shadow-sm"
+              @click="handleRecoverySave"
+            >
+              Save {{ recoveredDisplayTime }} (started {{ recoveredStartTimeLabel }})
+            </button>
+
+            <button
+              type="button"
+              class="w-full px-5 py-3 rounded-2xl bg-pearl-mist dark:bg-cosmic-indigo-light text-text-light-primary dark:text-text-dark-primary font-semibold text-sm hover:opacity-90 transition-opacity"
+              @click="handleRecoveryResume(false)"
+            >
+              Still going — keep counting ({{ recoveredLiveDisplayTime }})
+            </button>
+
+            <button
+              type="button"
+              class="w-full py-2 text-xs font-semibold text-text-light-muted dark:text-text-dark-muted hover:text-text-light-primary dark:hover:text-text-dark-primary transition-colors"
+              @click="handleRecoveryDiscard"
+            >
+              Discard draft
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Save New Preset Modal -->
+    <Teleport to="body">
+      <div
+        v-if="showSavePresetModal"
+        class="fixed inset-0 bg-black/50 backdrop-blur-[2px] flex items-center justify-center z-50 p-4"
+        @click.self="showSavePresetModal = false"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Save new timer preset"
+          class="w-full max-w-sm bg-pearl-base dark:bg-cosmic-indigo border border-text-light-muted/20 dark:border-text-dark-muted/25 rounded-2xl p-5 shadow-2xl space-y-4"
+        >
+          <h3 class="text-base font-bold text-text-light-primary dark:text-text-dark-primary">
+            Save as preset
+          </h3>
+          <input
+            v-model="newPresetName"
+            type="text"
+            placeholder="e.g. Morning Sit, Tai Chi, Portal…"
+            class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-cosmic-void border border-text-light-muted/25 dark:border-text-dark-muted/25 text-text-light-primary dark:text-text-dark-primary focus:outline-none focus:ring-2 focus:ring-gold-light dark:focus:ring-gold-dark"
+            @keyup.enter="handleSaveNewPreset"
+          />
+          <div class="flex justify-end gap-2">
+            <button
+              type="button"
+              class="px-4 py-2 rounded-xl text-xs font-semibold text-text-light-secondary dark:text-text-dark-secondary hover:bg-pearl-mist dark:hover:bg-cosmic-void/60"
+              @click="showSavePresetModal = false"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              :disabled="!newPresetName.trim() || isSavingPreset"
+              class="px-4 py-2 rounded-xl text-xs font-bold bg-gold-light dark:bg-gold-dark text-text-light-primary dark:text-cosmic-void disabled:opacity-50"
+              @click="handleSaveNewPreset"
+            >
+              {{ isSavingPreset ? "Saving…" : "Save preset" }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- Post-session capture modal -->
     <div
