@@ -317,6 +317,8 @@ const statusConfig = computed(() => {
 </template>
 
 <style scoped>
+@reference "../../assets/css/main.css";
+
 .voice-status {
   @apply flex items-center gap-2 px-3 py-2 rounded-lg text-sm;
 }

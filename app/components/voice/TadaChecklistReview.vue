@@ -452,6 +452,8 @@ function getCategoryDisplay(categorySlug: string): string {
 </template>
 
 <style scoped>
+@reference "../../assets/css/main.css";
+
 .tada-checklist {
   @apply bg-white rounded-2xl shadow-lg p-6 max-w-lg mx-auto;
 }

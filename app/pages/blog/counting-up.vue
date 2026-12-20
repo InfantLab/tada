@@ -152,6 +152,8 @@ useSeoMeta({
 </template>
 
 <style scoped>
+@reference "../../assets/css/main.css";
+
 .prose h2 {
   @apply text-xl font-semibold text-stone-800 dark:text-stone-100 mt-8 mb-4;
 }

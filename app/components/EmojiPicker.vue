@@ -200,17 +200,17 @@ onUnmounted(() => {
 
 /* Dark mode support */
 :deep(.dark .emoji-picker) {
-  --background: theme("colors.stone.800");
-  --border-color: theme("colors.stone.700");
-  --input-border-color: theme("colors.stone.600");
-  --input-font-color: theme("colors.stone.100");
-  --input-placeholder-color: theme("colors.stone.400");
+  --background: var(--color-stone-800);
+  --border-color: var(--color-stone-700);
+  --input-border-color: var(--color-stone-600);
+  --input-font-color: var(--color-stone-100);
+  --input-placeholder-color: var(--color-stone-400);
   --outline-color: #f59e0b;
   --category-emoji-size: 1.25rem;
   --emoji-size: 1.5rem;
-  --category-font-color: theme("colors.stone.300");
-  --search-background-color: theme("colors.stone.700");
-  --search-icon-color: theme("colors.stone.400");
+  --category-font-color: var(--color-stone-300);
+  --search-background-color: var(--color-stone-700);
+  --search-icon-color: var(--color-stone-400);
   --indicator-color: #f59e0b;
 }
 

@@ -1,6 +1,7 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import pkg from "./package.json";
 import { execSync } from "child_process";
+import tailwindcss from "@tailwindcss/vite";
 
 function getGitShortHash(): string {
   try {
@@ -27,7 +28,7 @@ export default defineNuxtConfig({
   // @ts-expect-error - css is valid config but InputConfig type misses it
   css: ["~/assets/css/main.css"],
 
-  modules: ["@nuxtjs/tailwindcss", "@vite-pwa/nuxt", "@nuxt/eslint"],
+  modules: ["@vite-pwa/nuxt", "@nuxt/eslint"],
 
   // TypeScript strict mode
   typescript: {
@@ -178,6 +179,11 @@ export default defineNuxtConfig({
 
   // Nitro server configuration
   nitro: {
+    // Work around Nitro's string-based `typeof window` replacement breaking
+    // PapaParse's double-quoted inline worker Blob string during Rollup bundling.
+    replace: {
+      "typeof window": "`undefined`",
+    },
     // Allow the Capacitor WebView (origin: https://app.tada.living) to fetch
     // Nuxt static assets cross-origin. Nitro serves /_nuxt/ files directly
     // from disk, bypassing server middleware, so CORS must be set via routeRules.
@@ -250,6 +256,7 @@ export default defineNuxtConfig({
 
   // Vite optimizations for faster dev
   vite: {
+    plugins: [tailwindcss()],
     // Pre-bundle heavy dependencies
     optimizeDeps: {
       include: ["vue", "vue-router", "drizzle-orm", "emoji-picker-element"],

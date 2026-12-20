@@ -457,6 +457,8 @@ const statusAnnouncement = computed(() => {
 </template>
 
 <style scoped>
+@reference "../../assets/css/main.css";
+
 .voice-recorder {
   @apply flex flex-col items-center gap-3;
 }

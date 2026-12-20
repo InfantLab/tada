@@ -1,6 +1,66 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+/* Match Tailwind v3 darkMode: "class" behavior */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Ta-Da! design tokens (migrated from tailwind.config.ts) */
+@theme {
+  /* Dark theme (default) - Cosmic palette */
+  --color-cosmic-violet: #2B0F3A;
+  --color-cosmic-indigo: #3A1A55;
+  --color-cosmic-indigo-light: #4A2A65;
+  --color-cosmic-void: #1E0B2A;
+
+  /* Light theme - Warm palette */
+  --color-pearl-base: #FBF6EE;
+  --color-pearl-mist: #EFE6F7;
+  --color-pearl-cream: #FFF3D6;
+
+  /* Text colors (semantic) */
+  --color-text-dark-primary: #F7F4FA;
+  --color-text-dark-secondary: #CBBFDA;
+  --color-text-dark-muted: #9A8BB3;
+  --color-text-light-primary: #2B1A3A;
+  --color-text-light-secondary: #5C4A6F;
+  --color-text-light-muted: #8B7C99;
+
+  /* Accent colors - Solar Gold (TA-DA moments) */
+  --color-gold-dark: #FFC83D;
+  --color-gold-amber: #FF9F1C;
+  --color-gold-spark: #FFF1A8;
+  --color-gold-light: #E6A800;
+  --color-gold-line: #FFB703;
+  --color-gold-highlight: #FFD966;
+
+  /* TA-DA accent colors (alias to gold for backward compatibility) */
+  --color-tada-50: #FFD966;
+  --color-tada-100: #FFD966;
+  --color-tada-200: #FFCE47;
+  --color-tada-300: #FFB703;
+  --color-tada-400: #FF9F1C;
+  --color-tada-500: #E6A800;
+  --color-tada-600: #E6A800;
+  --color-tada-700: #D49700;
+  --color-tada-800: #9A6B00;
+  --color-tada-900: #785200;
+
+  /* Brand - Lotus colors (gradients/illustrations) */
+  --color-lotus-teal: #3FB7A5;
+  --color-lotus-jade: #6EDC9A;
+  --color-lotus-sky: #6BB7E8;
+  --color-lotus-lilac: #B88CF2;
+  --color-lotus-teal-soft: #7ED8C8;
+  --color-lotus-jade-soft: #9BE3B8;
+  --color-lotus-sky-soft: #9ED3F5;
+  --color-lotus-lilac-soft: #D6B9F5;
+
+  /* Category colors - Mindfulness (timed activities, meditation) */
+  --color-mindfulness-light: #6BB7E8;
+  --color-mindfulness-dark: #B88CF2;
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, sans-serif;
+}
 
 /* Custom base styles */
 @layer base {
@@ -10,6 +70,12 @@
 
   body {
     @apply text-text-light-primary dark:text-text-dark-primary bg-pearl-base dark:bg-cosmic-violet;
+  }
+
+  /* Preserve Tailwind v3 pointer cursor on interactive buttons */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }
 

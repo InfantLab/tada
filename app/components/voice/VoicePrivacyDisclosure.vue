@@ -179,6 +179,8 @@ function handleAccept() {
 </template>
 
 <style scoped>
+@reference "../../assets/css/main.css";
+
 .modal-enter-active,
 .modal-leave-active {
   @apply transition-all duration-200 ease-out;
