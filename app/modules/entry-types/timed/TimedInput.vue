@@ -54,6 +54,10 @@ const customWarmUpSeconds = ref<string>("");
 // Time tracking for accurate background timing
 const sessionStartTime = ref<number | null>(null); // Date.now() when session started
 const pausedElapsed = ref(0); // Accumulated elapsed time when paused
+// Wall-clock moment the session began. Unlike sessionStartTime (an elapsed
+// anchor that resets on every resume), this never moves, so the saved entry
+// sits on the timeline where the session started, not where it ended.
+const sessionWallStart = ref<number | null>(null);
 
 // Interval configuration - unified for both modes
 interface TimerInterval {
@@ -726,6 +730,7 @@ function beginSession() {
 
   // Start time-based tracking (accurate even when backgrounded)
   sessionStartTime.value = Date.now();
+  sessionWallStart.value = sessionStartTime.value;
   pausedElapsed.value = 0;
   _lastCheckedElapsed = 0;
   sessionId.value = newSessionId();
@@ -877,6 +882,7 @@ function resetTimer() {
   sessionMood.value = null;
   sessionReflection.value = "";
   showPostSessionModal.value = false;
+  sessionWallStart.value = null;
 }
 
 function playBell(
@@ -1014,6 +1020,12 @@ async function saveSession(includeOvertime: boolean = true) {
         : Math.min(elapsedSeconds.value, totalFixedSeconds) // Save actual elapsed, capped at target
       : elapsedSeconds.value;
 
+  // Timeline position = when the session began, not when Save was tapped.
+  // Fall back to "now minus elapsed" if the start was lost (e.g. a recovery
+  // draft written by an older build).
+  const startMs =
+    sessionWallStart.value ?? Date.now() - elapsedSeconds.value * 1000;
+
   // Create the main timer entry
   const result = await createEntry({
     type: "timed",
@@ -1021,6 +1033,7 @@ async function saveSession(includeOvertime: boolean = true) {
     category: selectedCategory.value,
     subcategory: selectedSubcategory.value,
     // Emoji resolved automatically by composable from category/subcategory
+    timestamp: new Date(startMs).toISOString(),
     durationSeconds: durationToSave,
     data: {
       mode: timerMode.value,
@@ -1116,6 +1129,7 @@ function handleRecoveryResume() {
   pausedElapsed.value = draft.elapsedSeconds;
   elapsedSeconds.value = draft.elapsedSeconds;
   sessionStartTime.value = Date.now();
+  sessionWallStart.value = draft.sessionStartTime;
   sessionId.value = newSessionId();
 
   // Re-persist and start updates
@@ -1154,6 +1168,7 @@ function handleRecoverySave() {
     customDuration: "",
   }));
   elapsedSeconds.value = draft.elapsedSeconds;
+  sessionWallStart.value = draft.sessionStartTime;
 
   showRecoveryModal.value = false;
   clearDraft();

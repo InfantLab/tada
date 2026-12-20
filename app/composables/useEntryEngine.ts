@@ -110,10 +110,13 @@ export function useEntryEngine() {
         );
       }
 
-      // Prepare input with resolved emoji
+      // Prepare input with resolved emoji. Stamp the time on the client:
+      // an entry queued offline is replayed later, and the server's
+      // "default to now" would then place it at sync time, not creation time.
       const preparedInput = {
         ...input,
         emoji,
+        timestamp: input.timestamp ?? new Date().toISOString(),
       };
 
       // Create entry via API - server returns the entry directly
