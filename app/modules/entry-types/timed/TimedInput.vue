@@ -345,10 +345,18 @@ watch([captureMood, captureReflection], () => {
   }
 });
 
-// Active category accent color for the count-up ring
-const ringStrokeColor = computed(() => {
-  return CATEGORY_DEFAULTS[selectedCategory.value]?.color ?? "#FFC83D";
-});
+// Exact SVG ring circumference for r = 45 (2 * π * 45)
+const RING_CIRCUMFERENCE = 2 * Math.PI * 45;
+const isSweepingEmpty = ref(false);
+let sweepTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearRingSweep() {
+  if (sweepTimer) {
+    clearTimeout(sweepTimer);
+    sweepTimer = null;
+  }
+  isSweepingEmpty.value = false;
+}
 
 // Visual bell track pills displayed directly beneath the timer ring
 const bellTrackNodes = computed<Array<{ label: string; accent: boolean }>>(() => {
@@ -500,13 +508,25 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, "0")}`;
 }
 
-// Progress within current interval (0-100%), resets each interval
+// Progress within current interval (0-100%), resets cleanly each lap
 const intervalProgress = computed(() => {
   if (timerMode.value === "fixed") {
     const intrvls =
       fixedIntervals.value.length > 0
         ? fixedIntervals.value
         : [targetMinutes.value * 60];
+
+    // During overtime, loop cleanly using the final interval's duration
+    // (avoiding currentTarget - prevTarget === 0 which previously produced Infinity/NaN -> 100%)
+    if (isOvertime.value) {
+      const lastIntervalLen = Math.max(1, intrvls[intrvls.length - 1] ?? 60);
+      return (
+        ((Math.max(0, overtimeSeconds.value) % lastIntervalLen) /
+          lastIntervalLen) *
+        100
+      );
+    }
+
     const cumulative = buildCumulativeTargets(intrvls);
     const prevTarget =
       nextIntervalIndex.value > 0
@@ -516,30 +536,46 @@ const intervalProgress = computed(() => {
       cumulative[nextIntervalIndex.value] ??
       cumulative[cumulative.length - 1] ??
       0;
-    const intervalLength = (currentTarget ?? 0) - (prevTarget ?? 0);
-    const elapsedInInterval = elapsedSeconds.value - (prevTarget ?? 0);
+    const intervalLength = Math.max(1, currentTarget - prevTarget);
+    const elapsedInInterval = Math.max(0, elapsedSeconds.value - prevTarget);
 
-    // During overtime, continue showing progress within the last interval duration
-    // This creates a looping circle animation effect
-    if (isOvertime.value && intervalLength > 0) {
-      const overtimeProgress =
-        ((overtimeSeconds.value % intervalLength) / intervalLength) * 100;
-      return overtimeProgress;
-    }
-
-    // Calculate base progress
-    const progress = Math.min(100, (elapsedInInterval / intervalLength) * 100);
-
-    return progress;
+    return Math.min(100, (elapsedInInterval / intervalLength) * 100);
   }
+
   // Unlimited: progress within current celebration interval
-  const intervalSecs = milestoneInterval.value * 60;
-  const elapsedInInterval = elapsedSeconds.value % intervalSecs;
-  const progress = (elapsedInInterval / intervalSecs) * 100;
+  const intervalSecs = Math.max(1, milestoneInterval.value * 60);
+  const elapsedInInterval = Math.max(0, elapsedSeconds.value) % intervalSecs;
+  return (elapsedInInterval / intervalSecs) * 100;
+});
 
-  // Similar transition effect for milestone intervals
+// Monotonic lap counter across unlimited, fixed intervals, and overtime.
+// Drives a clean clockwise empty-circle sweep on every circuit completion
+// instead of rewinding anticlockwise.
+const currentLap = computed(() => {
+  if (timerMode.value === "fixed") {
+    const intrvls =
+      fixedIntervals.value.length > 0
+        ? fixedIntervals.value
+        : [targetMinutes.value * 60];
+    if (isOvertime.value) {
+      const lastLen = Math.max(1, intrvls[intrvls.length - 1] ?? 60);
+      return intrvls.length + Math.floor(overtimeSeconds.value / lastLen);
+    }
+    return nextIntervalIndex.value;
+  }
+  const intervalSecs = Math.max(1, milestoneInterval.value * 60);
+  return Math.floor(elapsedSeconds.value / intervalSecs);
+});
 
-  return progress;
+watch(currentLap, (next, prev) => {
+  if (isRunning.value && next > prev) {
+    clearRingSweep();
+    isSweepingEmpty.value = true;
+    sweepTimer = setTimeout(() => {
+      isSweepingEmpty.value = false;
+      sweepTimer = null;
+    }, 550);
+  }
 });
 
 const _isComplete = computed(() => {
@@ -907,6 +943,7 @@ function stopTimer() {
   // Reset time tracking
   sessionStartTime.value = null;
   pausedElapsed.value = 0;
+  clearRingSweep();
   releaseWakeLock();
 }
 
@@ -1494,6 +1531,7 @@ onUnmounted(() => {
   stopPeriodicUpdates();
   teardownVisibilityHandler();
   cancelScheduledBells();
+  clearRingSweep();
   releaseWakeLock();
 });
 </script>
@@ -1548,79 +1586,114 @@ onUnmounted(() => {
     <!-- Main stage: centered column on phone and web (settings always sit below timer) -->
     <div
       class="w-full flex flex-col items-center"
-      :class="isRunning ? 'justify-center min-h-[60vh]' : 'gap-5'"
+      :class="isRunning ? 'justify-center min-h-[68vh]' : 'gap-4'"
     >
-      <!-- Left / Center column: Preset title, Count-up Ring, Bell Track, Controls -->
+      <!-- Center column: Single Large Hero Icon, Minimal Count-up Ring, Controls -->
       <div class="flex flex-col items-center">
-        <!-- Selected preset headline -->
-        <div class="text-center mb-2">
-          <div class="inline-flex items-center gap-2">
-            <span class="text-2xl leading-none">{{ currentEmoji }}</span>
-            <h1 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary">
-              {{ currentPresetName }}
-            </h1>
-          </div>
-          <p class="text-xs text-text-light-muted dark:text-text-dark-muted mt-0.5">
+        <!-- Single focal hero icon (gently pulses while running) + clean preset title -->
+        <div class="flex flex-col items-center text-center mb-2">
+          <span
+            class="leading-none select-none transition-transform duration-500"
+            :class="[
+              isRunning ? 'text-6xl sm:text-7xl mb-3' : 'text-6xl mb-2',
+              isRunning && !isPaused ? 'animate-pulse' : '',
+            ]"
+          >
+            {{ currentEmoji }}
+          </span>
+          <h1
+            class="font-bold text-text-light-primary dark:text-text-dark-primary tracking-tight"
+            :class="isRunning ? 'text-2xl' : 'text-xl'"
+          >
+            {{ currentPresetName }}
+          </h1>
+          <p
+            v-if="!isRunning"
+            class="text-xs text-text-light-muted dark:text-text-dark-muted mt-0.5"
+          >
             {{ currentPresetDescription }}
           </p>
         </div>
 
-        <!-- Timer display ring -->
+        <!-- Minimal Timer Dial (restored Solar-Gold fill + clockwise empty-circle lap sweep) -->
         <div class="relative my-3 flex flex-col items-center justify-center">
           <svg
-            class="w-56 h-56 sm:w-64 sm:h-64 transform -rotate-90"
+            class="transform -rotate-90 transition-all duration-300"
+            :class="isRunning ? 'w-64 h-64 sm:w-72 sm:h-72' : 'w-52 h-52 sm:w-60 sm:h-60'"
             viewBox="0 0 100 100"
           >
-            <!-- Background circle -->
+            <!-- Background track circle (empty state) -->
             <circle
-              class="text-text-light-muted/20 dark:text-text-dark-muted/20"
+              class="text-stone-200 dark:text-stone-700"
               stroke="currentColor"
-              stroke-width="4.5"
+              stroke-width="4"
               fill="none"
               r="45"
               cx="50"
               cy="50"
             />
-            <!-- Progress circle (category-tinted, fills clockwise per interval) -->
+
+            <!-- End-of-circuit transition: completed ring stays full while a new empty circle sweeps clockwise over it -->
+            <template v-if="isSweepingEmpty">
+              <circle
+                class="text-tada-500 dark:text-tada-400"
+                stroke="currentColor"
+                stroke-width="4"
+                fill="none"
+                r="45"
+                cx="50"
+                cy="50"
+                :stroke-dasharray="RING_CIRCUMFERENCE"
+                stroke-dashoffset="0"
+              />
+              <circle
+                :key="`sweep-${currentLap}`"
+                class="text-stone-200 dark:text-stone-700 ring-sweep-empty"
+                stroke="currentColor"
+                stroke-width="4.6"
+                fill="none"
+                r="45"
+                cx="50"
+                cy="50"
+                :stroke-dasharray="RING_CIRCUMFERENCE"
+              />
+            </template>
+
+            <!-- Normal clockwise progress arc (keyed by lap so it never rewinds anticlockwise) -->
             <circle
-              :key="`interval-${nextIntervalIndex}`"
-              class="transition-all duration-300"
-              :style="{ stroke: ringStrokeColor }"
-              stroke-width="4.8"
+              v-else-if="intervalProgress > 0"
+              :key="`lap-${currentLap}`"
+              class="text-tada-500 dark:text-tada-400 transition-[stroke-dashoffset] duration-300 ease-linear"
+              stroke="currentColor"
+              stroke-width="4"
               stroke-linecap="round"
               fill="none"
               r="45"
               cx="50"
               cy="50"
-              :stroke-dasharray="283"
+              :stroke-dasharray="RING_CIRCUMFERENCE"
               :stroke-dashoffset="
-                283 - (Math.min(100, intervalProgress) / 100) * 283
+                RING_CIRCUMFERENCE * (1 - Math.min(100, intervalProgress) / 100)
               "
             />
           </svg>
 
-          <!-- Centered readout -->
+          <!-- Pure centered numeral readout -->
           <div class="absolute inset-0 flex flex-col items-center justify-center">
             <span
-              class="text-2xl mb-1 leading-none"
-              :class="{ 'animate-pulse': isRunning && !isPaused }"
-            >
-              {{ currentEmoji }}
-            </span>
-            <span
               v-if="isWarmingUp"
-              class="font-mono font-light tracking-tight text-5xl text-text-light-muted dark:text-text-dark-muted"
+              class="font-mono font-light tracking-tight text-5xl sm:text-6xl text-text-light-muted dark:text-text-dark-muted tabular-nums"
             >
               -{{ warmUpCountdown }}
             </span>
             <span
               v-else
-              class="font-mono font-light tracking-tight text-5xl text-text-light-primary dark:text-text-dark-primary"
+              class="font-mono font-light tracking-tight text-5xl sm:text-6xl text-text-light-primary dark:text-text-dark-primary tabular-nums"
             >
               {{ displayTime }}
             </span>
-            <div v-if="!isWarmingUp" class="flex items-center gap-2.5 mt-1">
-              <span class="text-xs text-text-light-muted dark:text-text-dark-muted">
+            <div v-if="!isWarmingUp" class="flex items-center gap-2.5 mt-1.5">
+              <span class="text-xs tracking-wide text-text-light-muted dark:text-text-dark-muted">
                 {{
                   isPaused
                     ? "paused"
@@ -1638,7 +1711,7 @@ onUnmounted(() => {
             </div>
             <div
               v-if="isWarmingUp"
-              class="mt-1 text-xs text-text-light-muted dark:text-text-dark-muted"
+              class="mt-1.5 text-xs tracking-wide text-text-light-muted dark:text-text-dark-muted"
             >
               settling in…
             </div>
@@ -1651,10 +1724,10 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- Visual Bell Track strip -->
+        <!-- Visual Bell Track strip (shown during setup only; running screen stays serene) -->
         <div
-          v-if="bellTrackNodes.length > 0"
-          class="flex items-center justify-center flex-wrap gap-1.5 mb-5"
+          v-if="!isRunning && bellTrackNodes.length > 0"
+          class="flex items-center justify-center flex-wrap gap-1.5 mb-4"
           aria-label="Bell schedule preview"
         >
           <template v-for="(node, idx) in bellTrackNodes" :key="idx">
@@ -1679,7 +1752,10 @@ onUnmounted(() => {
         </div>
 
         <!-- Primary Controls -->
-        <div class="flex items-center justify-center gap-4 mb-2">
+        <div
+          class="flex items-center justify-center gap-4"
+          :class="isRunning ? 'mt-5' : 'mb-1'"
+        >
           <!-- Not running state -->
           <template v-if="!isRunning">
             <button
@@ -1780,10 +1856,6 @@ onUnmounted(() => {
               </svg>
             </button>
           </template>
-        </div>
-
-        <div v-if="!isRunning" class="mt-1">
-          <HelpLink search="timer" label="Need help?" />
         </div>
       </div>
 
@@ -2212,3 +2284,18 @@ onUnmounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+@keyframes ring-sweep-empty {
+  from {
+    stroke-dashoffset: 282.743;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ring-sweep-empty {
+  animation: ring-sweep-empty 550ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+</style>
