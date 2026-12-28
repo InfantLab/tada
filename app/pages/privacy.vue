@@ -156,8 +156,9 @@ const lastUpdated = "December 2026";
           <div>
             <h3 class="font-medium text-stone-800 dark:text-stone-100">Account Deletion</h3>
             <p class="text-stone-600 dark:text-stone-400">
-              When you delete your account, all your data is permanently removed
-              within 30 days. You can export all your data before deletion.
+              When you delete your account, your entries and photos are deleted
+              straight away. Copies in our encrypted backups are gone within 90
+              days. You can export all your data before deletion.
             </p>
           </div>
         </div>
@@ -296,7 +297,7 @@ const lastUpdated = "December 2026";
           </li>
           <li class="flex items-start gap-2">
             <span class="text-tada-600 mt-1">•</span>
-            <span>Encrypted database backups</span>
+            <span>Encrypted daily backups, tested every month</span>
           </li>
         </ul>
       </section>

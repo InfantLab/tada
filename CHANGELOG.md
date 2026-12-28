@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Privacy page and data processing agreement** describe how backups and account deletion work now. They no longer say the live database is encrypted on disk, because it isn't.
+
 ## [0.8.1] - 2026-12-28
 
 ### Added

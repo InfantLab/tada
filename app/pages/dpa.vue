@@ -16,7 +16,7 @@ useSeoMeta({
   description: "GDPR-compliant data processing agreement for Ta-Da! users.",
 });
 
-const lastUpdated = "February 2026";
+const lastUpdated = "December 2026";
 const effectiveDate = "February 1, 2026";
 </script>
 
@@ -112,8 +112,8 @@ const effectiveDate = "February 1, 2026";
             <h3 class="font-medium text-stone-800 dark:text-stone-100">Duration of Processing</h3>
             <p class="text-stone-600 dark:text-stone-400">
               We process your data for as long as your account is active or as
-              needed to provide services. Upon account deletion, data is permanently
-              removed within 30 days.
+              needed to provide services. Upon account deletion, data is deleted
+              straight away, and copies in backups are gone within 90 days.
             </p>
           </div>
         </div>
@@ -217,7 +217,7 @@ const effectiveDate = "February 1, 2026";
             <li class="flex items-start gap-3">
               <span class="text-lg">🔐</span>
               <div>
-                <strong>Encryption at Rest</strong> — Database and backups encrypted
+                <strong>Encrypted Backups</strong> — Backups are encrypted before they leave the server
               </div>
             </li>
             <li class="flex items-start gap-3">
@@ -241,7 +241,7 @@ const effectiveDate = "February 1, 2026";
             <li class="flex items-start gap-3">
               <span class="text-lg">💾</span>
               <div>
-                <strong>Regular Backups</strong> — Automated, encrypted backups with tested restoration
+                <strong>Regular Backups</strong> — Automated every day, with a restore test every month
               </div>
             </li>
           </ul>
@@ -403,11 +403,11 @@ const effectiveDate = "February 1, 2026";
           </li>
           <li class="flex items-start gap-2">
             <span class="text-tada-600 mt-1">•</span>
-            <span>Upon account deletion, all Personal Data is permanently deleted within 30 days</span>
+            <span>Upon account deletion, all Personal Data is deleted from the live Service straight away</span>
           </li>
           <li class="flex items-start gap-2">
             <span class="text-tada-600 mt-1">•</span>
-            <span>Backups containing your data are overwritten within 90 days</span>
+            <span>Backups containing your data are deleted within 90 days</span>
           </li>
         </ul>
       </section>
