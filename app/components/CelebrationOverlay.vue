@@ -39,6 +39,7 @@ watch(
 );
 
 function playSound() {
+  if (!props.soundFile) return;
   try {
     const audio = new Audio(props.soundFile);
     audio.volume = 0.7;

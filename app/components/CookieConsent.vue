@@ -11,6 +11,11 @@ const isCloudMode = computed(() => (config.public as { isCloudMode?: boolean }).
 
 const showBanner = ref(false);
 
+// At the top on the login and sign-up pages, where the bottom of a phone
+// screen holds the submit button
+const route = useRoute();
+const isAtTop = computed(() => ["/login", "/register"].includes(route.path));
+
 // Check if consent has been given
 onMounted(() => {
   if (!isCloudMode.value) return;
@@ -50,7 +55,8 @@ function declineCookies() {
     >
       <div
         v-if="showBanner"
-        class="fixed bottom-0 left-0 right-0 z-50 p-4 md:p-6"
+        class="fixed left-0 right-0 z-50 p-4 md:p-6"
+        :class="isAtTop ? 'top-0' : 'bottom-0'"
       >
         <div
           class="max-w-2xl mx-auto bg-white dark:bg-stone-800 rounded-2xl shadow-lg border border-stone-200 dark:border-stone-700 p-4 md:p-5"

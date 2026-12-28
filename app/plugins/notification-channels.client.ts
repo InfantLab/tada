@@ -17,33 +17,42 @@
 
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { parseBell } from "~/utils/bells";
 
 // All bundled bell sounds. Each gets its own channel so the right file plays.
-export const BELL_SOUNDS = ["bell", "gong", "gong2", "chime", "cymbal", "twinkle"] as const;
+export const BELL_SOUNDS = ["bell", "inkin", "gong", "gong2", "chime", "cymbal", "twinkle"] as const;
 export type BellSound = typeof BELL_SOUNDS[number];
 
 /** Returns the channel ID to use when scheduling a notification for this sound. */
 export function bellChannelId(soundName: string | undefined): string {
-  return BELL_SOUNDS.includes(soundName as BellSound)
+  return soundName && BELL_SOUNDS.includes(parseBell(soundName).sound as BellSound)
     ? `tada_bell_${soundName}`
     : "tada_bell_bell"; // fallback
+}
+
+/** Create the channel for one bell, including multi-strike ones like "gong_x3". */
+export async function createBellChannel(soundName: string): Promise<void> {
+  const { sound, strikes } = parseBell(soundName);
+  const label = sound.charAt(0).toUpperCase() + sound.slice(1);
+  await LocalNotifications.createChannel({
+    id: `tada_bell_${soundName}`,
+    name: `Session Bells (${label}${strikes > 1 ? ` ×${strikes}` : ""})`,
+    description: "Interval bells during meditation and focus sessions",
+    importance: 5, // IMPORTANCE_HIGH — heads-up even while phone is in use
+    sound: soundName, // filename in res/raw/ without extension
+    vibration: true,
+    visibility: 1, // VISIBILITY_PUBLIC
+  });
 }
 
 export default defineNuxtPlugin(async () => {
   if (!Capacitor.isNativePlatform()) return;
 
   try {
-    // One channel per bell sound — Android uses the channel's sound, not the notification's.
+    // One channel per single-strike bell. Multi-strike ones are created when a
+    // session first uses them, to keep the phone's own settings list short. Android uses the channel's sound, not the notification's.
     for (const sound of BELL_SOUNDS) {
-      await LocalNotifications.createChannel({
-        id: `tada_bell_${sound}`,
-        name: `Session Bells (${sound.charAt(0).toUpperCase() + sound.slice(1)})`,
-        description: "Interval bells during meditation and focus sessions",
-        importance: 5, // IMPORTANCE_HIGH — heads-up even while phone is in use
-        sound,         // filename in res/raw/ without extension
-        vibration: true,
-        visibility: 1, // VISIBILITY_PUBLIC
-      });
+      await createBellChannel(sound);
     }
 
     // Rhythm push notifications (weekly celebrations + encouragements)

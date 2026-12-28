@@ -50,6 +50,12 @@ const defaultState: OnboardingState = {
  */
 const LEGACY_V06_ANNOUNCEMENT_ID = "v0.6-celebrations-timelines";
 
+/**
+ * The announcement WhatsNewOverlay shows now. Bump it when that copy changes
+ * to announce something new.
+ */
+export const CURRENT_ANNOUNCEMENT_ID = "v0.8-look-and-feel";
+
 // Shared singleton state — all callers of useOnboarding() operate on the
 // same refs so that a saveState() in one component never overwrites changes
 // made by another component.
@@ -151,8 +157,8 @@ export function useOnboarding() {
   // Actions
   function dismissWelcome() {
     state.value.welcomeDismissed = true;
-    state.value.lastSeenVersion = currentVersion;
-    saveState();
+    // Nothing is "new" to someone who has only just arrived
+    acknowledgeAnnouncement(CURRENT_ANNOUNCEMENT_ID);
   }
 
   function dismissTimerHint() {

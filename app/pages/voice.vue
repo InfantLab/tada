@@ -37,29 +37,12 @@ const entrySave = useEntrySave();
 const transcription = useTranscription();
 const llmStructure = useLLMStructure();
 
-// Get the user's preferred ta-da sound
-function getTadaSoundFile(): string {
-  try {
-    const saved = localStorage.getItem("tada-settings");
-    if (saved) {
-      const settings = JSON.parse(saved);
-      const soundMap: Record<string, string> = {
-        "tada-short": "/sounds/tada-f-versionD.mp3",
-        "tada-long": "/sounds/tada-f-versionA.mp3",
-        twinkle: "/sounds/twinkle.mp3",
-      };
-      return soundMap[settings.tadaSound] || "/sounds/tada-f-versionD.mp3";
-    }
-  } catch {
-    // Ignore errors
-  }
-  return "/sounds/tada-f-versionD.mp3";
-}
-
 // Play celebration sound
 function playCelebrationSound() {
   try {
-    const audio = new Audio(getTadaSoundFile());
+    const soundFile = getCelebrationSound();
+    if (!soundFile) return;
+    const audio = new Audio(soundFile);
     audio.volume = 0.7;
     audio.play().catch(() => {
       // Audio play failed

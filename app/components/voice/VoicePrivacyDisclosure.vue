@@ -106,15 +106,15 @@ function handleAccept() {
             <div
               class="flex gap-3 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg"
             >
-              <span class="text-xl">🔑</span>
+              <span class="text-xl">☁️</span>
               <div>
                 <p class="text-sm font-medium text-blue-800 dark:text-blue-200">
-                  Bring Your Own API Keys
+                  Transcription by Groq
                 </p>
                 <p class="text-xs text-blue-700 dark:text-blue-300 mt-1">
-                  Add your own API keys for OpenAI, Anthropic, or Groq in
-                  Settings. Audio is processed under your account and never
-                  stored.
+                  In the Android app, or when your browser finds no words, your
+                  recording goes through Ta-Da!'s server to Groq to be turned
+                  into text. Groq may also sort that text into entries.
                 </p>
               </div>
             </div>

@@ -8,7 +8,7 @@
  * 1. Validate user session
  * 2. Cancel any active Stripe subscription (cloud mode)
  * 3. Invalidate all user sessions
- * 4. Delete user record (cascades to all related data)
+ * 4. Delete user record (cascades to all related data) and photo files
  */
 
 import { defineEventHandler, createError, readBody } from "h3";
@@ -22,6 +22,7 @@ import {
 } from "~/server/utils/auth";
 import { getStripe, logSubscriptionEvent } from "~/server/services/stripe";
 import { isCloudMode } from "~/server/utils/cloudMode";
+import { removeUserUploads } from "~/server/utils/attachments";
 import { createLogger } from "~/server/utils/logger";
 
 const logger = createLogger("api:account:delete");
@@ -98,6 +99,13 @@ export default defineEventHandler(async (event) => {
     // Step 3: Delete the user (cascade handles all related data)
     await db.delete(users).where(eq(users.id, userId));
     logger.info("User account deleted", { userId, username: user.username });
+
+    // Photo files live on disk, outside the database cascade
+    try {
+      await removeUserUploads(userId);
+    } catch (uploadError) {
+      logger.error("Account deleted but photo files remain", { userId, error: uploadError });
+    }
 
     // Step 4: Clear session cookie
     clearSessionCookie(event);

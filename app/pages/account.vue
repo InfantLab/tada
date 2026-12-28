@@ -17,6 +17,7 @@ const {
   isCloudMode,
   isPremium,
   canUpgrade,
+  isNativeApp,
   loadAll,
   createCheckout,
   openPortal,
@@ -278,7 +279,7 @@ function formatDate(dateString: string | null): string {
           >
             <p class="text-sm text-amber-800 dark:text-amber-200">
               <span class="font-medium">{{ subscription.entries.archived }}</span>
-              entries are archived. Upgrade to access your full history.
+              older entries are archived.
             </p>
           </div>
         </div>
@@ -286,7 +287,7 @@ function formatDate(dateString: string | null): string {
 
       <!-- Upgrade Card (if free) -->
       <div
-        v-if="!isPremium && billing?.billingEnabled"
+        v-if="!isPremium && !isNativeApp && billing?.billingEnabled"
         class="bg-gradient-to-br from-tada-50 to-amber-50 dark:from-tada-900/20 dark:to-amber-900/20 rounded-xl border border-tada-200 dark:border-tada-700 p-6"
       >
         <h2 class="text-lg font-semibold text-stone-800 dark:text-stone-100 mb-2">

@@ -97,7 +97,7 @@ const faqs: FAQ[] = [
     category: "Timeline",
     question: "What are Beautiful vs Minimal timelines?",
     answer:
-      "Beautiful timelines (the default) show rich, colourful category blocks. Minimal timelines show simple dots instead. You can switch between them in Settings → Timelines.",
+      "Beautiful timelines (the default) show rich, colourful category blocks. Minimal timelines show simple dots instead. You can switch between them in Settings → Look & sound.",
   },
   {
     category: "Timeline",
@@ -293,13 +293,13 @@ const faqs: FAQ[] = [
     category: "Rhythms",
     question: "What are weekly encouragement messages?",
     answer:
-      "Every Thursday afternoon Ta-Da! sends a gentle mid-week check-in with stretch goals based on your activity. Monday morning brings a celebration summary of the previous week. Both are optional — enable or disable them in Settings → Rhythms.",
+      "Every Thursday afternoon Ta-Da! sends a gentle mid-week check-in with stretch goals based on your activity. Monday morning brings a celebration summary of the previous week. Both are optional — enable or disable them in Settings → Reminders.",
   },
   {
     category: "Rhythms",
     question: "Can I get weekly messages by email?",
     answer:
-      "Yes. When you have a verified email address, you can opt into email delivery for celebrations and encouragements separately. Toggle these in Settings → Rhythms under Email Delivery.",
+      "Yes. When you have a verified email address, you can opt into email delivery for celebrations and encouragements separately. Toggle these in Settings → Reminders under Email Delivery.",
   },
 
   // ── Settings ────────────────────────────────────────────
@@ -307,25 +307,25 @@ const faqs: FAQ[] = [
     category: "Settings",
     question: "What is the Settings page?",
     answer:
-      "Settings is where you make Ta-Da! feel like yours — choose a theme, configure celebration sounds, manage session presets, set up voice input, control notifications, and import or export your data.",
+      "Settings is where you make Ta-Da! feel like yours — choose a theme, configure celebration sounds, manage categories and session presets, control reminders, and import or export your data.",
   },
   {
     category: "Settings",
     question: "What can I customise in Settings?",
     answer:
-      "Theme (light, dark, or system), celebration sounds, session presets with bells and background audio, voice input provider, notification preferences, and more.",
+      "Theme (light, dark, or system), text size, timeline style, celebration sound, categories, session presets, and reminders.",
   },
   {
     category: "Settings",
     question: "What are celebration sounds?",
     answer:
-      "When you save a Ta-Da!, a short celebratory sound plays. Choose from Ta-Da Short, Ta-Da Long, or Twinkle — or turn them off if you prefer silence. You can preview each in Settings.",
+      "When you save a Ta-Da!, a short celebratory sound plays. Choose from Ta-Da Short, Ta-Da Long, or Twinkle — or No sound if you prefer silence. You can preview each in Settings → Look & sound.",
   },
   {
     category: "Settings",
     question: "How does data export work?",
     answer:
-      "Go to Settings and tap Export. Your entire history downloads as a JSON file. Your data is yours — no lock-in, ever.",
+      "On the website, go to Settings → Your data and tap Export. Every entry downloads as one JSON file (photos aren't included). Your data is yours — no lock-in, ever.",
   },
   {
     category: "Settings",
@@ -415,7 +415,7 @@ const faqs: FAQ[] = [
     category: "Privacy",
     question: "Does voice input send my audio to external services?",
     answer:
-      "It depends on your chosen provider. The browser provider processes speech locally on your device. Cloud providers (Whisper, Groq, OpenAI) send audio to their servers for transcription. You'll see a privacy disclosure before first use, and you can change provider anytime in Settings.",
+      "Yes. In a browser, speech usually goes to the browser's own service first (Google for Chrome, Apple for Safari). In the Android app, or when that finds no words, the recording goes to Ta-Da!'s server and on to Groq to be turned into text. Groq may also sort the text into entries. Ta-Da! doesn't keep the recording. You'll see a notice before first use.",
   },
 
   // ── Site ────────────────────────────────────────────────
@@ -429,7 +429,7 @@ const faqs: FAQ[] = [
     category: "Site",
     question: "Can I install Ta-Da! as an app?",
     answer:
-      "Yes! On mobile, tap 'Add to Home Screen' from your browser menu. On desktop, look for the install icon in the address bar. Once installed, it launches full-screen like a native app.",
+      "Yes! On an iPhone, open tada.living in Safari, tap Share, then Add to Home Screen. The full steps are at tada.living/install. Android has its own app, which is in testing. On a computer, look for the install icon in the address bar.",
   },
   {
     category: "Site",
@@ -441,7 +441,7 @@ const faqs: FAQ[] = [
     category: "Site",
     question: "How does voice input work?",
     answer:
-      "Tap the microphone icon to speak instead of type. Ta-Da! uses speech-to-text to capture your words. You can configure the voice provider in Settings. Free accounts get 50 voice entries per month.",
+      "Tap the microphone icon to speak instead of type. Ta-Da! uses speech-to-text to capture your words. Free accounts get 50 voice entries per month.",
   },
   {
     category: "Site",

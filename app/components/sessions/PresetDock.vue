@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TimerPreset } from "~/server/db/schema";
 import { resolveEmojiForNewEntry } from "~/utils/categoryDefaults";
+import { describeSession, sessionActivities } from "~/utils/presetSummary";
 
 interface Props {
   presets: TimerPreset[];
@@ -70,30 +71,34 @@ const orderedPresets = computed<TimerPreset[]>(() => {
   return [...pinned, ...rest];
 });
 
+// Sequences like 🧘🚶🧘 need smaller emoji to fit a dock tile
+function isSequence(preset: TimerPreset): boolean {
+  return (
+    sessionActivities(preset.bellConfig?.intervalBells ?? [], preset.subcategory)
+      .length > 1
+  );
+}
+
 // Phone shows up to 5 top presets + More tile (6 slots total)
 const mobilePresets = computed(() => orderedPresets.value.slice(0, 5));
 
 function getPresetEmoji(preset: TimerPreset): string {
   const customEmojis = preferences.value?.customEmojis ?? {};
-  return resolveEmojiForNewEntry(
-    preset.category || "mindfulness",
+  return sessionActivities(
+    preset.bellConfig?.intervalBells ?? [],
     preset.subcategory || "sitting",
-    customEmojis,
-  );
+  )
+    .map((activity) =>
+      resolveEmojiForNewEntry(preset.category || "mindfulness", activity, customEmojis),
+    )
+    .join("");
 }
 
 function getPresetSummary(preset: TimerPreset): string {
-  const parts: string[] = [];
-  if (preset.durationSeconds) {
-    parts.push(`${Math.max(1, Math.round(preset.durationSeconds / 60))}m fixed`);
-  } else {
-    parts.push("Counts up");
-  }
-  const firstBell = preset.bellConfig?.intervalBells?.[0];
-  if (firstBell?.minutes) {
-    parts.push(`${firstBell.minutes}m bells`);
-  }
-  return parts.join(" · ");
+  return describeSession(
+    preset.bellConfig?.intervalBells ?? [],
+    preset.durationSeconds,
+  );
 }
 
 function handlePickFromSheet(preset: TimerPreset) {
@@ -168,7 +173,10 @@ onUnmounted(() => {
           :title="preset.name"
           @click="emit('select', preset)"
         >
-          <span class="text-xl leading-none">{{ getPresetEmoji(preset) }}</span>
+          <span
+            class="h-5 flex items-center leading-none whitespace-nowrap"
+            :class="isSequence(preset) ? 'text-[13px] -mx-1' : 'text-xl'"
+          >{{ getPresetEmoji(preset) }}</span>
           <span
             class="text-[10px] font-semibold truncate max-w-full"
             :class="
@@ -214,7 +222,10 @@ onUnmounted(() => {
           :title="`${preset.name} (${getPresetSummary(preset)})`"
           @click="emit('select', preset)"
         >
-          <span class="text-2xl leading-none">{{ getPresetEmoji(preset) }}</span>
+          <span
+            class="h-6 flex items-center leading-none whitespace-nowrap"
+            :class="isSequence(preset) ? 'text-lg' : 'text-2xl'"
+          >{{ getPresetEmoji(preset) }}</span>
           <span
             class="text-xs font-semibold truncate max-w-full"
             :class="

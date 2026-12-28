@@ -9,7 +9,7 @@ useSeoMeta({
   description: "How Ta-Da! handles your data with care and respect.",
 });
 
-const lastUpdated = "February 2026";
+const lastUpdated = "December 2026";
 </script>
 
 <template>
@@ -67,7 +67,23 @@ const lastUpdated = "February 2026";
             <p class="text-stone-600 dark:text-stone-400">
               Meditation sessions, moments, ta-das, and other entries you create.
               This is your personal content and is never shared, sold, or used for
-              advertising.
+              advertising. To run features you choose, such as voice input, parts of
+              it pass through the services listed below.
+            </p>
+          </div>
+          <div>
+            <h3 class="font-medium text-stone-800 dark:text-stone-100">Photos</h3>
+            <p class="text-stone-600 dark:text-stone-400">
+              Photos you choose to add to an entry. They are resized on your device,
+              stored on our server, and shown only to you when you are logged in.
+              Deleting your account deletes them.
+            </p>
+          </div>
+          <div>
+            <h3 class="font-medium text-stone-800 dark:text-stone-100">Voice Recordings</h3>
+            <p class="text-stone-600 dark:text-stone-400">
+              Recordings are used to produce text and are not kept by Ta-Da!. The
+              text becomes part of your entry.
             </p>
           </div>
           <div>
@@ -161,7 +177,7 @@ const lastUpdated = "February 2026";
             <div>
               <h3 class="font-medium text-stone-800 dark:text-stone-100">Access & Export</h3>
               <p class="text-sm text-stone-600 dark:text-stone-400">
-                Download all your data anytime from Settings → Data Export
+                Download all your data anytime from Settings → Your data, on the website
               </p>
             </div>
           </div>
@@ -210,7 +226,23 @@ const lastUpdated = "February 2026";
           </li>
           <li class="flex items-start gap-2">
             <span class="text-tada-600 mt-1">•</span>
-            <span><strong>Email provider</strong> — Transactional emails only</span>
+            <span><strong>Email provider</strong> — Account emails, and weekly messages if you turn them on</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-tada-600 mt-1">•</span>
+            <span><strong>Groq</strong> — Turns voice recordings into text, and may sort that text into entries. If Groq isn't available, OpenAI may do this instead. Only used when you use voice input</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-tada-600 mt-1">•</span>
+            <span><strong>Google Firebase</strong> — Delivers push notifications to the Android app. Google receives a device token and the text of the notification. Only used if you turn notifications on</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-tada-600 mt-1">•</span>
+            <span><strong>Your browser's speech service</strong> — In a browser, voice input may use Google (Chrome) or Apple (Safari) to recognise speech</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-tada-600 mt-1">•</span>
+            <span><strong>Weekly summaries by AI (optional)</strong> — If you choose an AI style for weekly messages, a summary of your statistics goes to an AI provider. Your notes and entry text are not sent</span>
           </li>
         </ul>
         <p class="text-stone-600 dark:text-stone-400 mt-4">

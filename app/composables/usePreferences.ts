@@ -317,6 +317,33 @@ export const usePreferences = () => {
     return ok ? newSub : null;
   };
 
+  /**
+   * Remove user-added subcategories from a category. A built-in category's
+   * entry disappears once nothing custom is left in it.
+   */
+  const removeCustomSubcategories = async (
+    categorySlug: string,
+    shouldRemove: (slug: string) => boolean,
+  ): Promise<boolean> => {
+    const isBuiltIn = categorySlug in CATEGORY_DEFAULTS;
+    const customCategories = preferences.value.customCategories
+      .map((c) =>
+        c.slug === categorySlug
+          ? {
+              ...c,
+              subcategories: (c.subcategories || []).filter(
+                (s) => !shouldRemove(s.slug),
+              ),
+            }
+          : { ...c, subcategories: [...(c.subcategories || [])] },
+      )
+      .filter(
+        (c) =>
+          !(isBuiltIn && c.slug === categorySlug && c.subcategories.length === 0),
+      );
+    return savePreferences({ customCategories });
+  };
+
   // Default tally presets when user has none
   const DEFAULT_TALLY_PRESETS: Array<{
     name: string;
@@ -401,6 +428,7 @@ export const usePreferences = () => {
     addSubcategorySuggestion,
     getMergedSubcategories,
     addCustomSubcategory,
+    removeCustomSubcategories,
     // Tally presets
     getTallyPresets,
     saveTallyPresets,

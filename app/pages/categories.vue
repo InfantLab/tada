@@ -31,6 +31,9 @@ const {
   hideCategory,
   showCategory,
   savePreferences,
+  getMergedSubcategories,
+  addCustomSubcategory,
+  removeCustomSubcategories,
 } = usePreferences();
 
 // Load preferences on mount
@@ -52,7 +55,10 @@ const defaultCategories = computed(() => {
 
 // Custom categories from preferences
 const customCategories = computed(() => {
-  return preferences.value.customCategories || [];
+  // Types added to a built-in category are stored under that category's slug
+  return (preferences.value.customCategories || []).filter(
+    (c) => !(c.slug in CATEGORY_DEFAULTS),
+  );
 });
 
 // Separate visible and hidden categories
@@ -203,71 +209,29 @@ function openAddSubcategoryModal(catSlug: string) {
 }
 
 async function addSubcategory() {
-  if (!activeCategory.value || !subcategoryFormData.value.name.trim()) {
+  const catSlug = activeCategory.value;
+  const name = subcategoryFormData.value.name.trim();
+  if (!catSlug || !name) {
     showError("Please enter a subcategory name");
     return;
   }
 
-  const catSlug = activeCategory.value;
-  const subName = subcategoryFormData.value.name.trim();
-  const subSlug = subName.toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
-
-  // Check if this is a built-in or custom category
-  const isBuiltIn = Object.keys(CATEGORY_DEFAULTS).includes(catSlug);
-
-  if (isBuiltIn) {
-    // For built-in categories, we store custom subcategories in preferences
-    const customSubs = preferences.value.customSubcategories || {};
-    const catCustomSubs = customSubs[catSlug] || [];
-
-    // Check for duplicates
-    const existingSlugs = [
-      ...getSubcategoriesForCategory(catSlug).map(s => s.slug),
-      ...catCustomSubs.map(s => s.slug),
-    ];
-
-    if (existingSlugs.includes(subSlug)) {
-      showError("A subcategory with this name already exists");
-      return;
-    }
-
-    catCustomSubs.push({
-      slug: subSlug,
-      label: subName,
-      emoji: subcategoryFormData.value.emoji,
-    });
-
-    customSubs[catSlug] = catCustomSubs;
-    await savePreferences({ customSubcategories: customSubs });
-  } else {
-    // For custom categories, update the category's subcategories array
-    const customCats = [...(preferences.value.customCategories || [])];
-    const catIndex = customCats.findIndex(c => c.slug === catSlug);
-
-    if (catIndex === -1) return;
-
-    const cat = customCats[catIndex];
-    const existingSlugs = (cat.subcategories || []).map(s => s.slug);
-
-    if (existingSlugs.includes(subSlug)) {
-      showError("A subcategory with this name already exists");
-      return;
-    }
-
-    cat.subcategories = [
-      ...(cat.subcategories || []),
-      {
-        slug: subSlug,
-        label: subName,
-        emoji: subcategoryFormData.value.emoji,
-      },
-    ];
-
-    customCats[catIndex] = cat;
-    await savePreferences({ customCategories: customCats });
+  const labels = getMergedSubcategories(catSlug).map((s) => s.label.toLowerCase());
+  if (labels.includes(name.toLowerCase())) {
+    showError("A subcategory with this name already exists");
+    return;
   }
 
-  showSuccess(`Added subcategory "${subName}"`);
+  const added = await addCustomSubcategory(
+    catSlug,
+    name,
+    subcategoryFormData.value.emoji,
+  );
+  if (!added) {
+    showError("Couldn't save that subcategory");
+    return;
+  }
+  showSuccess(`Added subcategory "${name}"`);
   showAddSubcategoryModal.value = false;
 }
 
@@ -276,28 +240,11 @@ async function removeSubcategory(catSlug: string, subSlug: string) {
     return;
   }
 
-  const isBuiltIn = Object.keys(CATEGORY_DEFAULTS).includes(catSlug);
-
-  if (isBuiltIn) {
-    // Remove from custom subcategories
-    const customSubs = { ...(preferences.value.customSubcategories || {}) };
-    if (customSubs[catSlug]) {
-      customSubs[catSlug] = customSubs[catSlug].filter(s => s.slug !== subSlug);
-      await savePreferences({ customSubcategories: customSubs });
-    }
+  if (await removeCustomSubcategories(catSlug, (slug) => slug === subSlug)) {
+    showSuccess("Subcategory removed");
   } else {
-    // Remove from custom category
-    const customCats = [...(preferences.value.customCategories || [])];
-    const catIndex = customCats.findIndex(c => c.slug === catSlug);
-    if (catIndex !== -1) {
-      const cat = customCats[catIndex];
-      cat.subcategories = (cat.subcategories || []).filter(s => s.slug !== subSlug);
-      customCats[catIndex] = cat;
-      await savePreferences({ customCategories: customCats });
-    }
+    showError("Couldn't remove that subcategory");
   }
-
-  showSuccess("Subcategory removed");
 }
 
 async function resetCategoryToDefault(catSlug: string) {
@@ -315,31 +262,20 @@ async function resetCategoryToDefault(catSlug: string) {
     Reflect.deleteProperty(customEmojis, key);
   }
 
-  // Remove custom subcategories
-  const customSubs = { ...(preferences.value.customSubcategories || {}) };
-  Reflect.deleteProperty(customSubs, catSlug);
-
-  await savePreferences({
-    customEmojis,
-    customSubcategories: customSubs,
-  });
+  const saved =
+    (await savePreferences({ customEmojis })) &&
+    (await removeCustomSubcategories(catSlug, () => true));
+  if (!saved) {
+    showError("Couldn't reset this category");
+    return;
+  }
 
   showSuccess(`Reset "${catSlug}" to default`);
 }
 
 // Get all subcategories for a category (built-in + custom)
 function getAllSubcategories(catSlug: string) {
-  const isBuiltIn = Object.keys(CATEGORY_DEFAULTS).includes(catSlug);
-
-  if (isBuiltIn) {
-    const builtInSubs = getSubcategoriesForCategory(catSlug);
-    const customSubs = (preferences.value.customSubcategories?.[catSlug] || []);
-    return [...builtInSubs, ...customSubs];
-  } else {
-    // Custom category
-    const customCat = (preferences.value.customCategories || []).find(c => c.slug === catSlug);
-    return customCat?.subcategories || [];
-  }
+  return getMergedSubcategories(catSlug);
 }
 
 // Check if subcategory is custom (not built-in)

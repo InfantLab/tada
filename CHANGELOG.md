@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-28
+
+### Added
+
+- **Starter sessions**: new accounts begin with six session presets: Bell sit (open-ended, bell every 6 minutes), Silent sit (open-ended, no bells), Zazen (25 minutes sitting, 5 walking), Two sits (25 sitting, 5 walking, 25 sitting), Short sit (10 minutes) and Focus (25 minutes).
+- **Bells that ring one to four times**, set separately for the start and for each block. A new **Inkin** sound, a small, bright hand bell, is used for zazen, which follows Rinzai practice: four to start, two for walking, one to end. The recordings come from `app/scripts/make-bell-strikes.mjs`.
+- **Sit and walk icons**: each block can have its own activity. The session icon shows the sequence (🧘🚶🧘), and the current activity while running.
+- **iPhone install page** at `/install`, linked from Help and, on iPhones, from the login page.
+- **No sound** as a celebration sound choice.
+
+### Changed
+
+- **Settings** is now six tap-to-open groups (Account, Look & sound, Reminders, Categories & presets, Your data, Advanced) that fit one phone screen, with each group in its own component. Removed controls that did nothing: voice and AI provider pickers, AI key boxes, the web push switch, moment-type editing and the newsletter box. Mood and reflection prompts stay in each session's own settings.
+- **Privacy page, sub-processor list and voice notice** now name Groq, OpenAI, Firebase and photos.
+- The Android app no longer offers the Stripe upgrade.
+- New users no longer get the "What's New" pop-up. Login and sign-up pages drop the tab bar and "+" button, and the cookie notice no longer covers the Sign In button.
+
+### Fixed
+
+- **Export** includes every entry. It used to stop at the newest 100 without saying so.
+- **Delete a category's entries** now counts and deletes by the entry's category; it used to match on the entry's name.
+- **Custom types** added to a built-in category are saved.
+- **Deleting an account** also deletes its photo files.
+- **iPhone home screen icon**: the site pointed to icon files that didn't exist.
+- **Timer bells on iPhones** play through one player unlocked by the Start tap, as iOS requires.
+- **Forgot and reset password pages** open when logged out instead of bouncing to login.
+- **Direct links and reloads** open the page asked for instead of Home.
+- Session labels describe silent and multi-part sessions correctly.
+- Test suite: `apiKeyEncryption.test.ts` restores the globals it replaces, which made date tests fail at random.
+- **Login on phones**: usernames now match whatever their capitals or outer spaces, you can log in with your email address, and phone keyboards no longer capitalise the first letter. Sign-up refuses a username that differs from an existing one only by capitals.
+- **Error messages**: a wrong password now says "Invalid username or password" instead of "Server Error". Other errors built with the shared API error helpers show their real reason too.
+
 ## [0.8.0] - 2026-12-20
 
 ### Theme: Look and Feel + Photos

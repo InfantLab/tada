@@ -8,12 +8,7 @@
  * and navigates to settings so they can see the options.
  */
 
-/**
- * Announcement id for this overlay's current content. Bump when the
- * copy below changes to announce something new — users who dismissed
- * the previous announcement will see the next one once.
- */
-const ANNOUNCEMENT_ID = "v0.8-look-and-feel";
+const ANNOUNCEMENT_ID = CURRENT_ANNOUNCEMENT_ID;
 
 const { shouldShowAnnouncement, acknowledgeAnnouncement } = useOnboarding();
 const router = useRouter();

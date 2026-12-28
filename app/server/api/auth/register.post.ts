@@ -2,10 +2,11 @@ import { defineEventHandler, readBody, createError } from "h3";
 import { createSession, setSessionCookie } from "~/server/utils/auth";
 import { db } from "~/server/db";
 import { users } from "~/server/db/schema";
-import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { createStarterPresets } from "~/server/utils/starterPresets";
 import { createLogger } from "~/server/utils/logger";
 import { hashPassword } from "~/server/utils/password";
+import { isUsernameTaken } from "~/server/utils/findUser";
 import { apiError, internalError } from "~/server/utils/response";
 import { upsertWeeklyRhythmSettings, refreshNextDueTimes } from "~/server/services/weekly-rhythms/settings";
 
@@ -22,13 +23,15 @@ export default defineEventHandler(async (event) => {
     const body = (await readBody(event)) as RegisterBody;
 
     // Validate input
-    if (!body.username || !body.password) {
+    const username =
+      typeof body?.username === "string" ? body.username.trim() : "";
+    if (!username || typeof body.password !== "string" || !body.password) {
       throw createError(
         apiError(event, "MISSING_CREDENTIALS", "Username and password are required", 400)
       );
     }
 
-    if (body.username.length > 31) {
+    if (username.length > 31) {
       throw createError(
         apiError(event, "INVALID_USERNAME_LENGTH", "Username must be 31 characters or fewer", 400)
       );
@@ -40,14 +43,8 @@ export default defineEventHandler(async (event) => {
       );
     }
 
-    // Check if username already exists
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.username, body.username))
-      .limit(1);
-
-    if (existingUser.length > 0) {
+    // Check if username already exists (ignoring case)
+    if (await isUsernameTaken(username)) {
       throw createError(
         apiError(event, "USERNAME_TAKEN", "Username already taken", 400)
       );
@@ -60,7 +57,7 @@ export default defineEventHandler(async (event) => {
     const userId = nanoid();
     await db.insert(users).values({
       id: userId,
-      username: body.username,
+      username,
       passwordHash,
       timezone: body.timezone || "UTC",
     });
@@ -68,6 +65,13 @@ export default defineEventHandler(async (event) => {
     // Create session
     const session = await createSession(userId);
     setSessionCookie(event, session.id);
+
+    try {
+      await createStarterPresets(userId);
+    } catch (presetsErr) {
+      // Non-fatal: the timer works without presets
+      logger.error("Failed to create starter presets", presetsErr);
+    }
 
     // Auto-enable weekly celebrations + encouragement for new users
     try {
@@ -83,13 +87,13 @@ export default defineEventHandler(async (event) => {
       logger.error("Failed to create default weekly rhythm settings", settingsErr);
     }
 
-    logger.info("User registered successfully", { username: body.username });
+    logger.info("User registered successfully", { username });
 
     return {
       success: true,
       user: {
         id: userId,
-        username: body.username,
+        username,
       },
     };
   } catch (error: unknown) {

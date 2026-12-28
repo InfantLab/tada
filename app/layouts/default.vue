@@ -34,6 +34,8 @@ const navigation = computed(() => {
 });
 
 const route = useRoute();
+const SIGNED_OUT_PATHS = ["/install", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email"];
+const isSignedOutPage = computed(() => SIGNED_OUT_PATHS.includes(route.path));
 const { triggerRefresh, refreshKey } = useTimelineRefresh();
 const { isOffline, pendingCount, refreshPendingCount } = useOfflineStatus();
 
@@ -160,7 +162,7 @@ onUnmounted(() => {
         </NuxtLink>
 
         <!-- Desktop nav -->
-        <nav class="hidden sm:flex items-center gap-1">
+        <nav v-if="!isSignedOutPage" class="hidden sm:flex items-center gap-1">
           <NuxtLink
             v-for="item in navigation"
             :key="item.name"
@@ -257,6 +259,7 @@ onUnmounted(() => {
 
     <!-- Mobile bottom nav -->
     <nav
+      v-if="!isSignedOutPage"
       class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-pearl-cream/90 dark:bg-cosmic-void/90 backdrop-blur-sm border-t border-text-light-muted/20 dark:border-text-dark-muted/20 safe-area-bottom"
     >
       <div
@@ -397,8 +400,9 @@ onUnmounted(() => {
       </div>
     </nav>
 
-    <!-- Quick Entry FAB (Floating Action Button) -->
+    <!-- Quick Entry FAB (Floating Action Button), not before login or over the settings switches -->
     <button
+      v-if="!isSignedOutPage && route.path !== '/settings'"
       type="button"
       class="fixed right-4 bottom-20 sm:bottom-6 z-50 w-14 h-14 rounded-full bg-tada-600 hover:bg-tada-700 text-stone-900 shadow-lg hover:shadow-xl transition-all transform hover:scale-105 flex items-center justify-center"
       title="Quick Add Entry"

@@ -10,7 +10,7 @@
 
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import { bellChannelId } from "~/plugins/notification-channels.client";
+import { bellChannelId, createBellChannel } from "~/plugins/notification-channels.client";
 
 export type SessionBell = {
   atMs: number;
@@ -87,6 +87,10 @@ export function useSessionNotifications() {
     const now = Date.now();
     const future = bells.filter((b) => b.atMs > now);
     if (!future.length) return true;
+
+    // Android drops a notification whose channel doesn't exist
+    const sounds = new Set(future.map((bell) => soundName(bell.soundUrl) ?? "bell"));
+    for (const sound of sounds) await createBellChannel(sound);
 
     const ids: number[] = [];
     await LocalNotifications.schedule({

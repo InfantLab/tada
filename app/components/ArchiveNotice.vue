@@ -15,6 +15,7 @@ interface Props {
 defineProps<Props>();
 
 const router = useRouter();
+const { isNativeApp } = useSubscription();
 
 function goToUpgrade() {
   router.push("/account");
@@ -32,11 +33,12 @@ function goToUpgrade() {
         <span v-else>{{ archivedCount }} older entries are</span>
         archived.
       </p>
-      <p class="text-sm text-amber-700 dark:text-amber-300 mt-1">
+      <p v-if="!isNativeApp" class="text-sm text-amber-700 dark:text-amber-300 mt-1">
         Upgrade to Premium to access your full history.
       </p>
     </div>
     <button
+      v-if="!isNativeApp"
       class="flex-shrink-0 px-4 py-2 bg-amber-600 dark:bg-amber-500 text-white rounded-lg hover:opacity-90 transition-opacity text-sm font-medium"
       @click="goToUpgrade"
     >

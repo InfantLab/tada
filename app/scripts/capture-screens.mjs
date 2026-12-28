@@ -7,7 +7,9 @@
  * so the user's dev server (:3000) and dev DB are never touched.
  *
  * Usage:
- *   cd app && bun run scripts/capture-screens.mjs
+ *   cd app && bun run scripts/capture-screens.mjs            # phone set + banner
+ *   cd app && bun run scripts/capture-screens.mjs --tablet   # Play Store 10-inch
+ *     tablet set only (design/screens/tada-tablet-*.png, 2732x1536, 16:9)
  */
 
 import { spawn } from "node:child_process";
@@ -30,6 +32,8 @@ const PORT = 3457;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const SESSION_TOKEN = "screenshot-capture-session-token-v080";
 
+const TABLET = process.argv.includes("--tablet");
+
 const SCREENS = [
   { route: "/", filename: "tada-screen-timeline.png", label: "Timeline" },
   { route: "/tada", filename: "Tada-screen-tada.png", label: "Ta-Da!" },
@@ -38,6 +42,15 @@ const SCREENS = [
   { route: "/tally", filename: "tada-screen-tally.png", label: "Tally" },
   { route: "/rhythms", filename: "tada-screen-rhythm.png", label: "Rhythms" },
 ];
+
+const TABLET_FILENAMES = {
+  "/": "tada-tablet-timeline.png",
+  "/tada": "tada-tablet-tada.png",
+  "/moments": "tada-tablet-moments.png",
+  "/sessions": "tada-tablet-timer.png",
+  "/tally": "tada-tablet-tally.png",
+  "/rhythms": "tada-tablet-rhythms.png",
+};
 
 async function waitForServer(url, timeoutMs = 20000) {
   const start = Date.now();
@@ -72,6 +85,11 @@ async function prepareTempDb() {
     args: [userId],
   });
 
+  await client.execute({
+    sql: "DELETE FROM timer_presets WHERE user_id = ? AND name = 'Test!'",
+    args: [userId],
+  });
+
   // Add one quiet resting rhythm so the Rhythms screen demonstrates the Resting drawer
   await client.execute({
     sql: `INSERT OR IGNORE INTO rhythms (
@@ -94,6 +112,22 @@ async function prepareTempDb() {
       "weekly_low",
     ],
   });
+
+  // Slide entries forward by whole weeks (temp DB only) so "Last 7 days" is
+  // populated whenever the script runs, with weekdays preserved
+  const latest = await client.execute({
+    sql: "SELECT MAX(timestamp) AS t FROM entries WHERE user_id = ?",
+    args: [userId],
+  });
+  const ageDays =
+    (Date.now() - new Date(String(latest.rows[0]?.["t"])).getTime()) / 86400000;
+  const shiftDays = Math.floor(ageDays / 7) * 7;
+  if (shiftDays > 0) {
+    await client.execute({
+      sql: "UPDATE entries SET timestamp = strftime('%Y-%m-%dT%H:%M:%fZ', timestamp, ?) WHERE user_id = ?",
+      args: [`+${shiftDays} days`, userId],
+    });
+  }
 
   // Insert ephemeral session
   const expiresAt = Math.floor(Date.now() / 1000) + 3600;
@@ -215,8 +249,10 @@ async function main() {
 
     browser = await chromium.launch({ headless: true, channel: "chrome" });
     const context = await browser.newContext({
-      viewport: { width: 360, height: 733 },
-      deviceScaleFactor: 3,
+      viewport: TABLET
+        ? { width: 1366, height: 768 }
+        : { width: 360, height: 733 },
+      deviceScaleFactor: TABLET ? 2 : 3,
       colorScheme: "dark",
     });
 
@@ -267,7 +303,7 @@ async function main() {
 
     for (const screen of SCREENS) {
       if (screen.route !== "/") {
-        // Click the visible mobile bottom-nav link for client-side Nuxt navigation
+        // Click the visible nav link (bottom bar on phone, header on tablet) for client-side Nuxt navigation
         const link = page
           .locator(`nav a[href="${screen.route}"]:visible`)
           .first();
@@ -277,6 +313,16 @@ async function main() {
         await page.waitForTimeout(1000);
       }
 
+      if (TABLET) {
+        const filename = TABLET_FILENAMES[screen.route];
+        await page.screenshot({
+          path: path.join(DESIGN_SCREENS, filename),
+          type: "png",
+        });
+        console.log(`Captured ${filename} (${page.url()})`);
+        continue;
+      }
+
       const designOut = path.join(DESIGN_SCREENS, screen.filename);
       const publicOut = path.join(PUBLIC_SCREENS, screen.filename);
 
@@ -284,6 +330,8 @@ async function main() {
       await copyFile(designOut, publicOut);
       console.log(`Captured ${screen.filename} (${page.url()})`);
     }
+
+    if (TABLET) return;
 
     // Generate 6-screen composite hero banner for README
     const bannerContext = await browser.newContext({

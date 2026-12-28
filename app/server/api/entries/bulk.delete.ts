@@ -1,7 +1,7 @@
 import { defineEventHandler, createError, readBody } from "h3";
 import { db } from "~/server/db";
 import { entries, type Entry } from "~/server/db/schema";
-import { eq, and, isNull, inArray, like } from "drizzle-orm";
+import { eq, and, isNull, inArray } from "drizzle-orm";
 import { createLogger } from "~/server/utils/logger";
 
 const logger = createLogger("api:entries:bulk:delete");
@@ -55,9 +55,7 @@ export default defineEventHandler(async (event) => {
     }
 
     if (category) {
-      // Category is stored in the name field as "Category: Name" format
-      // or in the data field for some entry types
-      conditions.push(like(entries.name, `${category}:%`));
+      conditions.push(eq(entries.category, category));
     }
 
     // First, fetch the entries to be deleted (for undo support)

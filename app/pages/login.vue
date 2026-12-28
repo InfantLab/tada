@@ -9,7 +9,26 @@ const confirmPassword = ref("");
 const isLoading = ref(false);
 const error = ref<string | null>(null);
 const mode = ref<"login" | "register">("login");
-const debugApiUrl = ref("");
+const route = useRoute();
+
+// iPhones have no install prompt, so point to the steps
+const showInstallLink = ref(false);
+onMounted(() => {
+  const isAppleTouch =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isInstalled = window.matchMedia("(display-mode: standalone)").matches;
+  showInstallLink.value = isAppleTouch && !isInstalled;
+});
+
+// Where to go after login. Only paths inside the app are followed.
+function goToDestination() {
+  const target = route.query["redirect"];
+  const isInternalPath =
+    typeof target === "string" && /^\/(?![/\\])/.test(target);
+  // The browser keeps the #section through the redirect to this page
+  return navigateTo(isInternalPath ? `${target}${route.hash ?? ""}` : "/");
+}
 
 // Always show the toggle.
 const hasUsers = ref(true);
@@ -29,7 +48,6 @@ function resolveApiBase(): string {
 
 onMounted(async () => {
   const base = resolveApiBase();
-  debugApiUrl.value = base || "(same-origin)";
   console.log("[TADA] login mounted, api base:", base);
 
   // Check if already authenticated - redirect to home.
@@ -40,7 +58,7 @@ onMounted(async () => {
     if (res.ok) {
       const session = await res.json() as { user?: { id: string } | null };
       if (session.user) {
-        navigateTo("/");
+        goToDestination();
         return;
       }
     }
@@ -95,8 +113,17 @@ async function handleSubmit() {
     if (!res.ok) {
       let msg = "Authentication failed";
       try {
-        const data = await res.json() as { statusMessage?: string; message?: string };
-        msg = data.statusMessage || data.message || msg;
+        const data = await res.json() as {
+          data?: { error?: { message?: string } };
+          message?: string;
+          statusMessage?: string;
+        };
+        // statusMessage last: servers that omit it send "Server Error"
+        msg =
+          data.data?.error?.message ||
+          data.message ||
+          data.statusMessage ||
+          msg;
       } catch { /* non-JSON error body */ }
       throw new Error(msg);
     }
@@ -142,19 +169,22 @@ async function handleSubmit() {
               for="username"
               class="block text-sm font-medium text-text-light-primary dark:text-text-dark-primary mb-2"
             >
-              Username
+              {{ mode === "login" ? "Username or email" : "Username" }}
             </label>
             <input
               id="username"
               v-model="username"
               type="text"
               autocomplete="username"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
               required
               class="w-full px-4 py-3 rounded-lg border border-text-light-muted/30 dark:border-text-dark-muted/30 bg-pearl-base dark:bg-cosmic-void text-text-light-primary dark:text-text-dark-primary focus:outline-none focus:ring-2 focus:ring-tada-500 dark:focus:ring-tada-500 focus:border-transparent"
               :placeholder="
                 mode === 'register'
                   ? 'Choose a username'
-                  : 'Enter your username'
+                  : 'Enter your username or email'
               "
             />
           </div>
@@ -253,6 +283,15 @@ async function handleSubmit() {
           </button>
         </div>
 
+        <p v-if="showInstallLink" class="mt-4 text-center text-sm">
+          <NuxtLink
+            to="/install"
+            class="text-tada-700 dark:text-tada-300 underline"
+          >
+            📱 Add Ta-Da! to your iPhone home screen
+          </NuxtLink>
+        </p>
+
         <!-- First User Message -->
         <div
           v-if="!hasUsers"
@@ -264,10 +303,6 @@ async function handleSubmit() {
             👋 Welcome! Create your first account to get started.
           </p>
         </div>
-      </div>
-      <div class="text-center mt-4 space-y-1">
-        <p class="text-xs text-stone-400">api: {{ debugApiUrl }}</p>
-        <NuxtLink to="/debug-auth" class="text-xs text-stone-400 underline">debug</NuxtLink>
       </div>
     </div>
   </div>

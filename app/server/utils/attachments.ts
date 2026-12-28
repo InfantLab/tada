@@ -9,7 +9,7 @@
  * No Dockerfile or CapRover persistent mount changes are needed.
  */
 
-import { mkdir, unlink } from "node:fs/promises";
+import { mkdir, rm, unlink } from "node:fs/promises";
 import path from "node:path";
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -62,6 +62,13 @@ export function resolveUploadPath(storageKey: string): string {
  */
 export async function ensureParentDir(filePath: string): Promise<void> {
   await mkdir(path.dirname(filePath), { recursive: true });
+}
+
+/**
+ * Remove every uploaded file belonging to one user.
+ */
+export async function removeUserUploads(userId: string): Promise<void> {
+  await rm(resolveUploadPath(userId), { recursive: true, force: true });
 }
 
 /**

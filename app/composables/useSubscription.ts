@@ -7,6 +7,8 @@
  * @see design/commercial.md for full architecture
  */
 
+import { Capacitor } from "@capacitor/core";
+
 export interface SubscriptionStatus {
   cloudMode: boolean;
   tier: "free" | "premium" | "unlimited";
@@ -67,7 +69,12 @@ export function useSubscription() {
   const hasArchivedEntries = computed(() =>
     (subscription.value?.entries.archived ?? 0) > 0
   );
-  const canUpgrade = computed(() => billing.value?.canUpgrade ?? false);
+  // Google Play doesn't allow apps to sell digital goods through other payment
+  // systems, so the Android app never offers the Stripe upgrade.
+  const isNativeApp = Capacitor.isNativePlatform();
+  const canUpgrade = computed(
+    () => !isNativeApp && (billing.value?.canUpgrade ?? false),
+  );
 
   /**
    * Load subscription status from API.
@@ -238,6 +245,7 @@ export function useSubscription() {
     isFree,
     hasArchivedEntries,
     canUpgrade,
+    isNativeApp,
 
     // Methods
     loadSubscription,

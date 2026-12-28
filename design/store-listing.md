@@ -1,6 +1,8 @@
 # Google Play Store Listing Copy
 
-**Status:** In use for v0.7.4 closed testing submission.
+**Status:** Copy unchanged since the v0.7.4 submission. Screenshots replaced with the v0.8.0 set in Play Console on 28 Dec 2026.
+
+**Screenshots:** phone and 7-inch use `design/screens/tada-screen-*.png`; 10-inch uses `design/screens/tada-tablet-*.png` (from `app/`, after a `nuxt build`: `node scripts/capture-screens.mjs --tablet`).
 
 ---
 

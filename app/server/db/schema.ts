@@ -497,8 +497,15 @@ export const timerPresets = sqliteTable("timer_presets", {
   // Bell configuration (JSON)
   bellConfig: text("bell_config", { mode: "json" }).$type<{
     startBell?: string;
+    startStrikes?: number; // 1-4, default 1
     endBell?: string;
-    intervalBells?: Array<{ minutes: number; sound: string }>;
+    intervalBells?: Array<{
+      minutes: number;
+      sound: string; // plays when the block ends
+      repeats?: number; // 0 = forever
+      strikes?: number; // 1-4, default 1
+      activity?: string; // subcategory slug, default the preset's own
+    }>;
   }>(),
 
   backgroundAudio: text("background_audio"), // Audio file reference

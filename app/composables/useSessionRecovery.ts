@@ -39,6 +39,7 @@ export interface SessionDraft {
     durationMinutes: number;
     repeats: number;
     bellSound: string;
+    activity?: string;
   }>;
   lastSeenAt: number;
   presetId: string | null;

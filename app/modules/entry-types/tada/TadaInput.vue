@@ -298,25 +298,6 @@ async function handleCreateNewType() {
   }
 }
 
-// Get the user's preferred ta-da sound
-function getTadaSoundFile(): string {
-  try {
-    const saved = localStorage.getItem("tada-settings");
-    if (saved) {
-      const settings = JSON.parse(saved);
-      const soundMap: Record<string, string> = {
-        "tada-short": "/sounds/tada-f-versionD.mp3",
-        "tada-long": "/sounds/tada-f-versionA.mp3",
-        twinkle: "/sounds/twinkle.mp3",
-      };
-      return soundMap[settings.tadaSound] || "/sounds/tada-f-versionD.mp3";
-    }
-  } catch {
-    // Ignore errors
-  }
-  return "/sounds/tada-f-versionD.mp3";
-}
-
 // Trigger celebration animation and sound
 function celebrate() {
   showCelebration.value = true;
@@ -1275,7 +1256,7 @@ function handleReRecord() {
     <!-- Celebration Overlay -->
     <CelebrationOverlay
       :show="showCelebration"
-      :sound-file="getTadaSoundFile()"
+      :sound-file="getCelebrationSound()"
       @complete="onCelebrationComplete"
     />
   </div>

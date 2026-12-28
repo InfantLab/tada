@@ -18,9 +18,21 @@ const {
   openPortal,
 } = useSubscription();
 
+const voiceUsage = ref("50 voice entries/month");
+
 // Load subscription data on mount
 onMounted(async () => {
   await loadAll();
+  if (!isCloudMode.value || isPremium.value) return;
+  try {
+    const usage = await $fetch<{
+      voiceEntriesThisMonth: number;
+      voiceEntriesLimit: number;
+    }>("/api/voice/usage");
+    voiceUsage.value = `${usage.voiceEntriesThisMonth} of ${usage.voiceEntriesLimit} voice entries used this month`;
+  } catch {
+    // Keep the plain allowance when usage can't be loaded
+  }
 });
 
 async function handleUpgrade() {
@@ -43,9 +55,7 @@ function formatDate(dateString: string | null): string {
 </script>
 
 <template>
-  <div
-    class="bg-white dark:bg-stone-800 rounded-xl border border-stone-200 dark:border-stone-700 p-4"
-  >
+  <div class="p-4">
     <!-- Loading State -->
     <div
       v-if="isLoading && !subscription"
@@ -135,7 +145,7 @@ function formatDate(dateString: string | null): string {
             </div>
             <div class="flex items-center gap-1.5">
               <span class="text-tada-600">•</span>
-              <span>50 voice entries/month</span>
+              <span>{{ voiceUsage }}</span>
             </div>
           </div>
         </div>
@@ -150,8 +160,7 @@ function formatDate(dateString: string | null): string {
       >
         <span class="text-amber-600">⚠️</span>
         <span class="text-amber-800 dark:text-amber-200">
-          {{ subscription.entries.archived }} entries archived. Upgrade to
-          access.
+          {{ subscription.entries.archived }} older entries archived.
         </span>
       </div>
 

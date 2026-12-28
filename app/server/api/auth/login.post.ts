@@ -1,11 +1,9 @@
 import { defineEventHandler, readBody, createError } from "h3";
 import { createSession, setSessionCookie } from "~/server/utils/auth";
-import { db } from "~/server/db";
-import { users } from "~/server/db/schema";
-import { eq } from "drizzle-orm";
 import { createLogger } from "~/server/utils/logger";
 import { verifyPassword } from "~/server/utils/password";
 import { logAuthEvent } from "~/server/utils/authEvents";
+import { findLoginUser } from "~/server/utils/findUser";
 import { apiError, internalError } from "~/server/utils/response";
 
 const logger = createLogger("api:auth:login");
@@ -20,26 +18,19 @@ export default defineEventHandler(async (event) => {
     const body = (await readBody(event)) as LoginBody;
 
     // Validate input
-    if (!body.username || !body.password) {
+    if (
+      typeof body?.username !== "string" ||
+      typeof body.password !== "string" ||
+      !body.username.trim() ||
+      !body.password
+    ) {
       throw createError(
         apiError(event, "MISSING_CREDENTIALS", "Username and password are required", 400)
       );
     }
 
-    // Find user
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.username, body.username))
-      .limit(1);
-
-    if (existingUser.length === 0) {
-      throw createError(
-        apiError(event, "INVALID_CREDENTIALS", "Invalid username or password", 400)
-      );
-    }
-
-    const user = existingUser[0];
+    // Find user by username or email, ignoring case and outer spaces
+    const user = await findLoginUser(body.username);
 
     if (!user || !user.passwordHash) {
       throw createError(

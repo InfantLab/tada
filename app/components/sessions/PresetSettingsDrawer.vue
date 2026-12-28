@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { bellName, MAX_STRIKES, parseBell } from "~/utils/bells";
 import type { LinkMetadata } from "~/utils/linkPreview";
 
 export interface DrawerTimerInterval {
   durationMinutes: number;
   repeats: number; // 0 = forever
   bellSound: string;
+  activity?: string;
   customDuration: string;
 }
 
@@ -71,6 +73,7 @@ const emit = defineEmits<{
 
 const BELL_OPTIONS = [
   { value: "bell", emoji: "🔔", label: "Bell" },
+  { value: "inkin", emoji: "🛎️", label: "Inkin" },
   { value: "chime", emoji: "🎐", label: "Chime" },
   { value: "gong", emoji: "🪘", label: "Gong" },
   { value: "gong2", emoji: "🥁", label: "Gong 2" },
@@ -116,7 +119,7 @@ const activeBlock = computed<DrawerTimerInterval>(() => {
 });
 
 const activeBellMeta = computed(() => {
-  const val = activeBlock.value.bellSound.replace(/\.mp3$/i, "");
+  const val = parseBell(activeBlock.value.bellSound).sound;
   return BELL_OPTIONS.find((b) => b.value === val) ?? BELL_OPTIONS[0];
 });
 
@@ -177,26 +180,41 @@ function adjustRepeats(delta: number) {
   emit("update-interval", activeBlockIndex.value, { repeats: next });
 }
 
-function selectIntervalBell(sound: string) {
+function selectIntervalBell(
+  sound: string,
+  strikes = parseBell(activeBlock.value.bellSound).strikes,
+) {
   if (sound === "silence") {
     emit("update:noIntervalBells", true);
     emit("update-interval", activeBlockIndex.value, { bellSound: "silence" });
     return;
   }
   emit("update:noIntervalBells", false);
-  emit("update-interval", activeBlockIndex.value, { bellSound: sound });
-  triggerBellPreview(sound);
+  emit("update-interval", activeBlockIndex.value, {
+    bellSound: bellName(sound, strikes),
+  });
+  triggerBellPreview(sound, strikes);
 }
 
-function selectStartBell(sound: string) {
-  emit("update:startBell", sound);
+function selectStartBell(
+  sound: string,
+  strikes = parseBell(props.startBell).strikes,
+) {
+  emit("update:startBell", bellName(sound, strikes));
   if (sound !== "silence") {
-    triggerBellPreview(sound);
+    triggerBellPreview(sound, strikes);
   }
 }
 
-function triggerBellPreview(sound: string) {
-  emit("preview-bell", sound);
+function setActivity(event: Event) {
+  const slug = (event.target as HTMLSelectElement).value;
+  emit("update-interval", activeBlockIndex.value, {
+    activity: slug === props.selectedSubcategory ? undefined : slug,
+  });
+}
+
+function triggerBellPreview(sound: string, strikes: number) {
+  emit("preview-bell", bellName(sound, strikes));
   ringingBell.value = sound;
   setTimeout(() => {
     if (ringingBell.value === sound) ringingBell.value = null;
@@ -204,8 +222,9 @@ function triggerBellPreview(sound: string) {
 }
 
 function bellEmojiFor(sound: string): string {
-  const clean = sound.replace(/\.mp3$/i, "");
-  return BELL_OPTIONS.find((b) => b.value === clean)?.emoji ?? "🔔";
+  const { sound: base, strikes } = parseBell(sound);
+  const emoji = BELL_OPTIONS.find((b) => b.value === base)?.emoji ?? "🔔";
+  return strikes > 1 ? `${emoji}×${strikes}` : emoji;
 }
 </script>
 
@@ -503,6 +522,25 @@ function bellEmojiFor(sound: string): string {
         </div>
       </div>
 
+      <!-- What this block is, for sessions like sit - walk - sit -->
+      <label
+        v-if="timerMode === 'fixed' && intervals.length > 1"
+        class="flex items-center justify-between gap-3 text-xs"
+      >
+        <span class="font-semibold text-text-light-secondary dark:text-text-dark-secondary">
+          Block {{ activeBlockIndex + 1 }} is
+        </span>
+        <select
+          :value="activeBlock.activity || selectedSubcategory"
+          class="px-3 py-1.5 rounded-xl bg-pearl-base dark:bg-cosmic-void border border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-primary dark:text-text-dark-primary"
+          @change="setActivity"
+        >
+          <option v-for="sub in subcategoryOptions" :key="sub.value" :value="sub.value">
+            {{ sub.icon }} {{ sub.label }}
+          </option>
+        </select>
+      </label>
+
       <!-- 3. Bell Sound Chips (with instant audio preview) -->
       <div>
         <div class="flex items-center justify-between mb-1.5">
@@ -526,7 +564,7 @@ function bellEmojiFor(sound: string): string {
             class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all"
             :class="[
               (noIntervalBells && sound.value === 'silence') ||
-              (!noIntervalBells && activeBlock.bellSound.replace(/\.mp3$/i, '') === sound.value)
+              (!noIntervalBells && parseBell(activeBlock.bellSound).sound === sound.value)
                 ? 'bg-gold-highlight/40 dark:bg-gold-dark/20 border-gold-light dark:border-gold-dark text-text-light-primary dark:text-text-dark-primary'
                 : 'bg-pearl-base dark:bg-cosmic-void/60 border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light/50',
               ringingBell === sound.value ? 'scale-105 ring-2 ring-gold-dark/50' : '',
@@ -536,6 +574,30 @@ function bellEmojiFor(sound: string): string {
             <span>{{ sound.emoji }}</span>
             <span>{{ sound.label }}</span>
           </button>
+        </div>
+
+        <div v-if="!noIntervalBells && parseBell(activeBlock.bellSound).sound !== 'silence'" class="mt-2">
+          <div
+            class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-xs"
+          >
+            <span class="text-text-light-muted dark:text-text-dark-muted">Rings</span>
+            <button
+              v-for="count in MAX_STRIKES"
+              :key="count"
+              type="button"
+              class="w-6 h-6 rounded-full font-bold"
+              :class="
+                parseBell(activeBlock.bellSound).strikes === count
+                  ? 'bg-gold-highlight/60 dark:bg-gold-dark/30 text-text-light-primary dark:text-text-dark-primary'
+                  : 'text-text-light-muted dark:text-text-dark-muted hover:bg-pearl-mist dark:hover:bg-cosmic-indigo'
+              "
+              :aria-pressed="parseBell(activeBlock.bellSound).strikes === count"
+              :aria-label="`Bell rings ${count} ${count === 1 ? 'time' : 'times'}`"
+              @click="selectIntervalBell(parseBell(activeBlock.bellSound).sound, count)"
+            >
+              {{ count }}
+            </button>
+          </div>
         </div>
 
         <!-- Optional Start Bell row -->
@@ -550,7 +612,7 @@ function bellEmojiFor(sound: string): string {
               type="button"
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all"
               :class="
-                startBell.replace(/\.mp3$/i, '') === sound.value
+                parseBell(startBell).sound === sound.value
                   ? 'bg-lotus-teal/20 border-lotus-teal text-text-light-primary dark:text-text-dark-primary'
                   : 'bg-pearl-base dark:bg-cosmic-void/60 border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary'
               "
@@ -559,6 +621,29 @@ function bellEmojiFor(sound: string): string {
               <span>{{ sound.emoji }}</span>
               <span>{{ sound.label }}</span>
             </button>
+          </div>
+          <div v-if="parseBell(startBell).sound !== 'silence'" class="mt-2">
+          <div
+            class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-xs"
+          >
+            <span class="text-text-light-muted dark:text-text-dark-muted">Rings</span>
+            <button
+              v-for="count in MAX_STRIKES"
+              :key="count"
+              type="button"
+              class="w-6 h-6 rounded-full font-bold"
+              :class="
+                parseBell(startBell).strikes === count
+                  ? 'bg-gold-highlight/60 dark:bg-gold-dark/30 text-text-light-primary dark:text-text-dark-primary'
+                  : 'text-text-light-muted dark:text-text-dark-muted hover:bg-pearl-mist dark:hover:bg-cosmic-indigo'
+              "
+              :aria-pressed="parseBell(startBell).strikes === count"
+              :aria-label="`Start bell rings ${count} ${count === 1 ? 'time' : 'times'}`"
+              @click="selectStartBell(parseBell(startBell).sound, count)"
+            >
+              {{ count }}
+            </button>
+          </div>
           </div>
         </div>
       </div>

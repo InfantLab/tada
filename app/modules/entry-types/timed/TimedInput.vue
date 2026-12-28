@@ -12,6 +12,9 @@ import {
   getTimedCategories,
 } from "~/utils/categoryDefaults";
 import { isValidUrl, type LinkMetadata } from "~/utils/linkPreview";
+import { ringBell, unlockBells } from "~/utils/bellPlayer";
+import { bellName, parseBell } from "~/utils/bells";
+import { describeSession, sessionActivities } from "~/utils/presetSummary";
 import type { ExtractedTada } from "~/types/extraction";
 import type { TimerPreset } from "~/server/db/schema";
 import type { EntryInput } from "~/utils/entrySchemas";
@@ -72,7 +75,8 @@ const sessionWallStart = ref<number | null>(null);
 interface TimerInterval {
   durationMinutes: number;
   repeats: number; // 0 = forever
-  bellSound: string;
+  bellSound: string; // see utils/bells: "gong" or "gong_x3"
+  activity?: string; // subcategory slug, when a block differs from the session
   customDuration: string; // for custom input
 }
 
@@ -261,8 +265,25 @@ const subcategoryOptions = computed(() => {
 });
 
 // Get current emoji for display
-const currentEmoji = computed(() => {
-  return getSubcategoryEmoji(selectedCategory.value, selectedSubcategory.value);
+// Before starting, the whole sequence (🧘🚶🧘). While running, what to do now.
+const currentEmojis = computed(() => {
+  const emojiFor = (activity: string) =>
+    getSubcategoryEmoji(selectedCategory.value, activity);
+  if (isRunning.value && timerMode.value === "fixed") {
+    return [emojiFor(currentBlock.value?.activity || selectedSubcategory.value)];
+  }
+  return sessionActivities(intervals.value, selectedSubcategory.value).map(emojiFor);
+});
+const currentEmoji = computed(() => currentEmojis.value.join(""));
+
+// The block in progress, or the last one once the planned time is up
+const currentBlock = computed(() => {
+  let end = 0;
+  for (const block of intervals.value) {
+    end += Math.max(1, block.repeats);
+    if (nextIntervalIndex.value < end) return block;
+  }
+  return intervals.value[intervals.value.length - 1];
 });
 
 // Get current preset name for headline display
@@ -284,14 +305,15 @@ const currentPresetDescription = computed(() => {
   );
   const catLabel = catOption?.label || selectedCategory.value;
 
-  const modeLabel = timerMode.value === "fixed" ? "Fixed" : "Unlimited";
-  const intervalInfo = intervals.value[0]?.durationMinutes
-    ? `${intervals.value[0].durationMinutes}min intervals`
-    : "";
-
-  return `${catLabel} • ${modeLabel}${
-    intervalInfo ? ` • ${intervalInfo}` : ""
-  }`;
+  const timing = describeSession(
+    intervals.value.map((int) => ({
+      minutes: int.durationMinutes,
+      repeats: int.repeats,
+      sound: noIntervalBells.value ? "silence" : int.bellSound,
+    })),
+    timerMode.value === "fixed" ? targetMinutes.value * 60 : null,
+  );
+  return `${catLabel} · ${timing}`;
 });
 
 // Category options for parent category selection
@@ -317,6 +339,8 @@ const categoryOptions = computed(() => {
 // (Skipped while applying a preset or recovery draft so subcategory is preserved)
 watch(selectedCategory, (newCategory) => {
   if (isApplyingPreset.value) return;
+  // Block activities belong to the old category
+  intervals.value = intervals.value.map((int) => ({ ...int, activity: undefined }));
   const subs = getSubcategoriesForCategory(newCategory);
   if (subs.length > 0 && subs[0]) {
     selectedSubcategory.value = subs[0].slug;
@@ -365,10 +389,15 @@ const bellTrackNodes = computed<Array<{ label: string; accent: boolean }>>(() =>
     chime: "🎐",
     gong: "🪘",
     gong2: "🥁",
+    inkin: "🛎️",
     cymbal: "✨",
     silence: "🔕",
   };
-  const iconFor = (s: string) => bellEmoji[s.replace(/\.mp3$/i, "")] ?? "🔔";
+  const iconFor = (s: string) => {
+    const { sound, strikes } = parseBell(s);
+    return `${bellEmoji[sound] ?? "🔔"}${strikes > 1 ? `×${strikes}` : ""}`;
+  };
+  const hasActivities = intervals.value.some((int) => int.activity);
   const nodes: Array<{ label: string; accent: boolean }> = [];
 
   if (warmUpSeconds.value > 0) {
@@ -393,7 +422,7 @@ const bellTrackNodes = computed<Array<{ label: string; accent: boolean }>>(() =>
     intervals.value.forEach((int, idx) => {
       const repStr = int.repeats > 1 ? ` ×${int.repeats}` : "";
       nodes.push({
-        label: `${int.durationMinutes}m${repStr} ${iconFor(int.bellSound)}`,
+        label: `${hasActivities ? `${getSubcategoryEmoji(selectedCategory.value, int.activity || selectedSubcategory.value)} ` : ""}${int.durationMinutes}m${repStr} ${iconFor(int.bellSound)}`,
         accent: idx === intervals.value.length - 1,
       });
     });
@@ -791,6 +820,7 @@ function cancelScheduledBells() {
 }
 
 function beginSession() {
+  previewAudio?.pause();
   isRunning.value = true;
   isPaused.value = false;
   showSettings.value = false; // Hide settings when starting
@@ -831,6 +861,7 @@ function beginSession() {
       durationMinutes: int.durationMinutes,
       repeats: int.repeats,
       bellSound: int.bellSound,
+      activity: int.activity,
     })),
     lastSeenAt: Date.now(),
     presetId: selectedPresetId.value,
@@ -863,6 +894,7 @@ function handleVisibilityResume() {
 
 // Timer controls
 function startTimer() {
+  unlockBells(); // while the tap still counts
   // Warm-up phase (silence), then begin session
   if (warmUpSeconds.value > 0) {
     isWarmingUp.value = true;
@@ -906,6 +938,7 @@ function pauseTimer() {
 }
 
 function resumeTimer() {
+  unlockBells();
   isPaused.value = false;
   // If resuming from warm-up, continue countdown
   if (isWarmingUp.value) {
@@ -995,39 +1028,19 @@ function playBell(
 
   if (bellToPlay === "silence") return;
 
-  const soundFiles: Record<string, string> = {
-    bell: "/sounds/bell.mp3",
-    chime: "/sounds/chime.mp3",
-    gong: "/sounds/gong.mp3",
-    gong2: "/sounds/gong2.mp3",
-    cymbal: "/sounds/cymbal.mp3",
-  };
-
-  try {
-    const audio = new Audio(soundFiles[bellToPlay]);
-    audio.play().catch(() => {
-      console.log("Bell sound failed to play");
-    });
-  } catch {
-    console.log("Audio not available");
-  }
+  ringBell(bellSoundUrl(bellToPlay));
 }
 
 // Preview bell sound when selecting
+let previewAudio: HTMLAudioElement | null = null;
+
 function previewBellSound(soundValue: string) {
+  previewAudio?.pause(); // several strikes ring for up to 20 seconds
   if (soundValue === "silence") return;
 
-  const soundFiles: Record<string, string> = {
-    bell: "/sounds/bell.mp3",
-    chime: "/sounds/chime.mp3",
-    gong: "/sounds/gong.mp3",
-    gong2: "/sounds/gong2.mp3",
-    cymbal: "/sounds/cymbal.mp3",
-  };
-
   try {
-    const audio = new Audio(soundFiles[soundValue]);
-    audio.play().catch(() => {
+    previewAudio = new Audio(bellSoundUrl(soundValue));
+    previewAudio.play().catch(() => {
       // Silently fail - user will see visual feedback
     });
   } catch {
@@ -1121,6 +1134,7 @@ async function saveSession(includeOvertime: boolean = true) {
         durationMinutes: int.durationMinutes,
         repeats: int.repeats,
         bellSound: int.bellSound,
+        activity: int.activity,
       })),
       warmUpSeconds: warmUpSeconds.value,
       mood: sessionMood.value,
@@ -1169,6 +1183,7 @@ async function saveSession(includeOvertime: boolean = true) {
 // --- Session recovery handlers ---
 
 function handleRecoveryResume(isSilent: boolean = false) {
+  unlockBells();
   const draft = recoveredDraft.value;
   if (!draft) return;
 
@@ -1340,7 +1355,10 @@ function handlePresetSelect(preset: TimerPreset) {
   noIntervalBells.value = false;
   if (preset.bellConfig) {
     if (preset.bellConfig.startBell) {
-      startBell.value = preset.bellConfig.startBell.replace(/\.mp3$/i, "");
+      startBell.value = bellName(
+        preset.bellConfig.startBell,
+        preset.bellConfig.startStrikes,
+      );
     }
     if (
       preset.bellConfig.intervalBells &&
@@ -1350,7 +1368,8 @@ function handlePresetSelect(preset: TimerPreset) {
       intervals.value = preset.bellConfig.intervalBells.map((int) => ({
         durationMinutes: int.minutes,
         repeats: int.repeats ?? (preset.durationSeconds ? 1 : 0),
-        bellSound: (int.sound || "bell").replace(/\.mp3$/i, ""),
+        bellSound: bellName(int.sound, int.strikes),
+        activity: int.activity,
         customDuration: "",
       }));
       if (intervals.value.every((int) => int.bellSound === "silence")) {
@@ -1432,20 +1451,27 @@ function buildPresetPayload() {
       0,
     );
   }
+  const start = parseBell(startBell.value);
   return {
     category: selectedCategory.value,
     subcategory: selectedSubcategory.value,
     durationSeconds,
     bellConfig: {
-      startBell: startBell.value + ".mp3",
-      endBell: startBell.value + ".mp3",
+      startBell: `${start.sound}.mp3`,
+      startStrikes: start.strikes,
+      endBell: `${start.sound}.mp3`,
       intervalBells: intervals.value
         .filter((int) => int.durationMinutes > 0)
-        .map((int) => ({
-          minutes: int.durationMinutes,
-          sound: noIntervalBells.value ? "silence" : int.bellSound,
-          repeats: int.repeats,
-        })),
+        .map((int) => {
+          const { sound, strikes } = parseBell(int.bellSound);
+          return {
+            minutes: int.durationMinutes,
+            sound: noIntervalBells.value ? "silence" : sound,
+            strikes,
+            repeats: int.repeats,
+            activity: int.activity,
+          };
+        }),
     },
     backgroundAudio: null,
     isDefault: false,
@@ -1533,6 +1559,7 @@ onUnmounted(() => {
   cancelScheduledBells();
   clearRingSweep();
   releaseWakeLock();
+  previewAudio?.pause();
 });
 </script>
 
@@ -1599,7 +1626,11 @@ onUnmounted(() => {
               isRunning && !isPaused ? 'animate-pulse' : '',
             ]"
           >
-            {{ currentEmoji }}
+            <span
+              v-for="(emoji, index) in currentEmojis"
+              :key="index"
+              :class="index % 2 === 1 ? 'mx-1' : ''"
+            >{{ emoji }}</span>
           </span>
           <h1
             class="font-bold text-text-light-primary dark:text-text-dark-primary tracking-tight"

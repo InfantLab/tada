@@ -276,6 +276,21 @@ const effectiveDate = "February 1, 2026";
                 <td class="py-3">Infrastructure</td>
                 <td class="py-3">EU/UK</td>
               </tr>
+              <tr class="border-b border-stone-100 dark:border-stone-800">
+                <td class="py-3">Groq, Inc.</td>
+                <td class="py-3">Voice transcription and sorting (voice input only)</td>
+                <td class="py-3">USA</td>
+              </tr>
+              <tr class="border-b border-stone-100 dark:border-stone-800">
+                <td class="py-3">OpenAI</td>
+                <td class="py-3">Backup for voice transcription</td>
+                <td class="py-3">USA</td>
+              </tr>
+              <tr class="border-b border-stone-100 dark:border-stone-800">
+                <td class="py-3">Google (Firebase)</td>
+                <td class="py-3">Push notifications (Android app only)</td>
+                <td class="py-3">USA</td>
+              </tr>
               <tr>
                 <td class="py-3">Email Service Provider</td>
                 <td class="py-3">Transactional emails</td>

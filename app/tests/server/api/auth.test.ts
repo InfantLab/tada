@@ -15,6 +15,7 @@ import registerHandler from "~/server/api/auth/register.post";
 import logoutHandler from "~/server/api/auth/logout.post";
 import changePasswordHandler from "~/server/api/auth/change-password.post";
 import resetPasswordHandler from "~/server/api/auth/reset-password.post";
+import { pickLoginUser } from "~/server/utils/findUser";
 import { verifyPassword } from "~/server/utils/password";
 import {
   createSession,
@@ -99,6 +100,8 @@ vi.mock("drizzle-orm", () => ({
   eq: vi.fn((_col: unknown, val: unknown) => val),
   and: vi.fn((...args: unknown[]) => args),
   isNull: vi.fn((col: unknown) => col),
+  or: vi.fn((...args: unknown[]) => args),
+  sql: vi.fn((...args: unknown[]) => args),
 }));
 
 vi.mock("~/server/utils/logger", () => ({
@@ -185,6 +188,39 @@ function setReadBody(value: Record<string, unknown>) {
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+
+describe("pickLoginUser", () => {
+  const user = (username: string, email: string | null = null) =>
+    ({ id: username, username, email }) as Parameters<
+      typeof pickLoginUser
+    >[0][number];
+
+  it("ignores case and outer spaces", () => {
+    expect(pickLoginUser([user("alice")], "Alice ")?.id).toBe("alice");
+  });
+
+  it("matches email ignoring case", () => {
+    expect(
+      pickLoginUser([user("alice", "alice@example.com")], "Alice@Example.com")
+        ?.id,
+    ).toBe("alice");
+  });
+
+  it("prefers the exact username when accounts differ only by case", () => {
+    const both = [user("sam"), user("Sam")];
+    expect(pickLoginUser(both, "Sam")?.id).toBe("Sam");
+    expect(pickLoginUser(both, "sam")?.id).toBe("sam");
+  });
+
+  it("refuses to guess between case variants", () => {
+    expect(pickLoginUser([user("sam"), user("Sam")], "SAM")).toBeNull();
+  });
+
+  it("prefers a username over another account's email", () => {
+    const all = [user("bob", "a@b.com"), user("a@b.com")];
+    expect(pickLoginUser(all, "A@b.com")?.id).toBe("a@b.com");
+  });
+});
 
 describe("POST /api/auth/login", () => {
   beforeEach(() => {

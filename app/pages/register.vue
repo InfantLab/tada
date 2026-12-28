@@ -64,8 +64,11 @@ async function handleRegister() {
       router.push("/");
     }, 500);
   } catch (err: unknown) {
-    const fetchError = err as { data?: { error?: { message?: string } }; statusMessage?: string };
-    const errorMessage = fetchError?.data?.error?.message ?? fetchError?.statusMessage ?? "Registration failed";
+    const fetchError = err as {
+      data?: { data?: { error?: { message?: string } } };
+      statusMessage?: string;
+    };
+    const errorMessage = fetchError?.data?.data?.error?.message ?? fetchError?.statusMessage ?? "Registration failed";
     showError(errorMessage);
   } finally {
     isLoading.value = false;
@@ -105,6 +108,9 @@ async function handleRegister() {
               v-model="username"
               type="text"
               autocomplete="username"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
               required
               class="w-full px-3 py-2 border border-stone-300 dark:border-stone-600 rounded-lg focus:ring-2 focus:ring-tada-500 focus:border-transparent bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
               placeholder="your-username"

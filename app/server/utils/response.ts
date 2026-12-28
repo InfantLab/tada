@@ -90,6 +90,9 @@ export function paginated<T>(
 /**
  * Create an API error compatible with createError()
  *
+ * statusMessage is set as well as message: without it h3 sends "Server Error",
+ * which is what clients reading statusMessage would show.
+ *
  * @param event H3Event
  * @param code Error code
  * @param message Error message
@@ -106,6 +109,7 @@ export function apiError(
 ): H3ErrorInput {
   return {
     statusCode,
+    statusMessage: message,
     message,
     data: {
       error: {
@@ -166,6 +170,7 @@ export function rateLimitExceeded(
 
   return {
     statusCode: 429,
+    statusMessage: `Rate limit exceeded. Retry after ${info.retryAfter} seconds.`,
     message: `Rate limit exceeded. Retry after ${info.retryAfter} seconds.`,
     data: {
       error: {
@@ -194,6 +199,7 @@ export function unauthorized(
 ): H3ErrorInput {
   return {
     statusCode: 401,
+    statusMessage: message,
     message,
     data: {
       error: {
@@ -217,6 +223,7 @@ export function forbidden(
 ): H3ErrorInput {
   return {
     statusCode: 403,
+    statusMessage: message,
     message,
     data: {
       error: {
@@ -240,6 +247,7 @@ export function notFound(
 ): H3ErrorInput {
   return {
     statusCode: 404,
+    statusMessage: `${resource} not found`,
     message: `${resource} not found`,
     data: {
       error: {
@@ -263,6 +271,7 @@ export function validationError(
 ): H3ErrorInput {
   return {
     statusCode: 422,
+    statusMessage: "Validation failed",
     message: "Validation failed",
     data: {
       error: {
@@ -287,6 +296,7 @@ export function internalError(
 ): H3ErrorInput {
   return {
     statusCode: 500,
+    statusMessage: message,
     message,
     data: {
       error: {

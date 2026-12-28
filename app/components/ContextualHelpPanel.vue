@@ -241,7 +241,7 @@ const helpContent: Record<string, PageHelp> = {
         title: "Data export",
         icon: "📦",
         content:
-          "Export all your data anytime in JSON format. Your data is yours — no lock-in.",
+          "On the website, export every entry as one JSON file. Your data is yours — no lock-in.",
       },
       {
         title: "Import",

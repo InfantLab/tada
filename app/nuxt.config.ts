@@ -87,8 +87,8 @@ export default defineNuxtConfig({
     registerType: "autoUpdate",
     manifest: {
       id: "/",
-      name: "Tada - Life Tracker",
-      short_name: "Tada",
+      name: "Ta-Da!",
+      short_name: "Ta-Da!",
       description:
         "Personal lifelogger - Track Activities, Discover Achievements",
       theme_color: "#10b981",
@@ -170,11 +170,12 @@ export default defineNuxtConfig({
         },
         { name: "theme-color", content: "#10b981" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "apple-mobile-web-app-title", content: "Ta-Da!" },
         { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       ],
       link: [
         { rel: "icon", type: "image/png", href: "/favicon.png" },
-        { rel: "apple-touch-icon", href: "/icons/icon-192.png" },
+        { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
       ],
     },
   },

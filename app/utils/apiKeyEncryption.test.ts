@@ -4,7 +4,7 @@
  * @module utils/apiKeyEncryption.test
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import {
   encryptApiKey,
   decryptApiKey,
@@ -33,6 +33,9 @@ const mockCrypto = {
 };
 
 describe("apiKeyEncryption", () => {
+  // Put back Intl, window and friends so later test files get the real ones
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
     vi.clearAllMocks();
 
