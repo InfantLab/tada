@@ -34,7 +34,7 @@ const navigation = computed(() => {
 });
 
 const route = useRoute();
-const SIGNED_OUT_PATHS = ["/install", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email"];
+const SIGNED_OUT_PATHS = ["/install", "/early", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email"];
 const isSignedOutPage = computed(() => SIGNED_OUT_PATHS.includes(route.path));
 const { triggerRefresh, refreshKey } = useTimelineRefresh();
 const { isOffline, pendingCount, refreshPendingCount } = useOfflineStatus();

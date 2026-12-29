@@ -73,7 +73,7 @@ const steps = [
       <p class="mt-1 text-sm text-stone-600 dark:text-stone-400">
         There's an app for Android, which we're testing now. Its bells ring even
         when the phone is locked.
-        <NuxtLink to="/feedback" class="underline text-tada-700 dark:text-tada-400">Ask to join the test</NuxtLink>.
+        <NuxtLink to="/early" class="underline text-tada-700 dark:text-tada-400">See how to get it</NuxtLink>.
       </p>
     </section>
   </div>

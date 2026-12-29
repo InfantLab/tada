@@ -55,6 +55,16 @@ The canonical Ta-Da! emoji is **⚡** (lightning bolt / zap). Use it consistentl
 
 ---
 
+## Selling Ta-Da!
+
+From Caspar, 29 Dec 2026. Applies to landing pages, posts, store copy and invitations.
+
+- **Lead with the broad idea:** "Notice your life", a place for the small good things you'd otherwise forget. Not "the opposite of a to-do list", which is narrow and confusing.
+- **Meditation timer:** it keeps a record of your practice, you own that data, and seeing your chain build helps you keep going. Counting up is a minor detail. Don't sell it.
+- **Tallies:** use examples someone would enjoy counting (sea swims, herons, times you made someone laugh). Not chores like pages read or glasses of water.
+
+---
+
 ## Terminology Guide
 
 ### ✅ Preferred Terms

@@ -40,7 +40,7 @@ Types and categories are **open strings** — just use them, no enum changes nee
 
 ### Key Design Principles
 
-- **Timers count UP** — Celebrate "you did 47 minutes" not "you need 20 more"
+- **Timers count UP** — A UI detail, not a selling point: keep it out of marketing copy (see "Selling Ta-Da!" in design/STYLE_GUIDE.md)
 - **Chains bend, not break** — Miss a day? Suggest easier tier, don't show broken streak
 - **Minimize friction** — One tap starts recording, no confirmation dialogs
 - **Identity over behavior** — "You're becoming a meditator" not "47 sessions logged"

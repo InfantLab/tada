@@ -7,7 +7,7 @@
 import { isNetworkError } from "~/utils/networkError";
 import { LAST_AUTHENTICATED_KEY } from "~/utils/authState";
 
-const publicPaths = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/install", "/about", "/privacy", "/terms", "/dpa", "/help", "/feedback", "/verify-email", "/debug-auth"];
+const publicPaths = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/install", "/early", "/about", "/privacy", "/terms", "/dpa", "/help", "/feedback", "/verify-email", "/debug-auth"];
 const publicPrefixes = ["/blog", "/api/v1"];
 
 export default defineNuxtRouteMiddleware(async (to) => {

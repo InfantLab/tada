@@ -69,6 +69,10 @@ export default defineNuxtConfig({
       // talks to the cloud backend (D1=B — overridable per-user at runtime in
       // the Phase 2.4 server-picker UI).
       apiBaseUrl: process.env["NUXT_PUBLIC_API_BASE_URL"] || "",
+      // Google Group for the Android test (the /about page: the group's front page
+      // shows signed-out visitors an error). /early says "opening soon" when empty.
+      // To close sign-ups, set NUXT_PUBLIC_EARLY_USERS_GROUP_URL to an empty string.
+      earlyUsersGroupUrl: "https://groups.google.com/g/tada-early-users/about",
       isCloudMode:
         process.env["TADA_CLOUD_MODE"] === "true" ||
         !!process.env["STRIPE_SECRET_KEY"],

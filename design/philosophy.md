@@ -46,6 +46,8 @@ It's not about productivity. It's not about optimization. It's about **noticing 
 
 ### 1. Count Up, Never Down ⬆️
 
+> **Design detail, not a pitch (Caspar, 29 Dec 2026).** This explains how the timer behaves. It isn't a reason to use Ta-Da!, so don't lead with it in copy.
+
 Timers count upward, celebrating what you accomplished rather than what's remaining. This isn't just a design preference — it's a fundamental philosophical stance.
 
 **Traditional countdown:** "You have 13 minutes left" (creates pressure)
