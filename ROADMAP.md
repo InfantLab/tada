@@ -2,7 +2,7 @@
 
 What's coming next. For what shipped, see [CHANGELOG.md](CHANGELOG.md) and the individual release notes.
 
-**Current:** v0.8.0 (web + native Android, Dec 2026) | **Remaining v0.8.x polish:** `/categories` overhaul & Settings audit | **Then:** v0.9.0 — features & alpha testers
+**Current:** v0.8.1 (web + native Android, Dec 2026) | **Remaining v0.8.x polish:** `/categories` overhaul | **Then:** v0.9.0 — features & alpha testers
 
 ---
 
@@ -12,7 +12,7 @@ Web app and release-signed Android build, both working. Bells fire reliably with
 
 Six months of daily use say the plumbing is fine and the surface isn't. The home page's top half gets skipped, rhythms have quietly died because nothing on the front page mentions them, and setting up a session feels like homework. Coding models are also far better than when most of these screens were written. So the plan changed: **redesign first, then invite alpha testers**, rather than asking testers to judge screens we already mean to replace.
 
-**Parked until after v0.8.0** (were "still open for v0.7.x"): Google Play closed testing ([`docs/dev/play-console-beta-guide.md`](docs/dev/play-console-beta-guide.md)); privacy policy naming Groq + Firebase before Play review; hide the Stripe upgrade on Android (Play Billing policy); foreground service for sessions (not built; FGS permissions are out of the manifest until it is).
+**Parked until after v0.8.1** (login polish, Settings audit, and privacy policy naming Groq + OpenAI + Firebase + photos shipped in v0.8.1): Google Play closed testing ([`docs/dev/play-console-beta-guide.md`](docs/dev/play-console-beta-guide.md)); hide the Stripe upgrade on Android (Play Billing policy); silence the two Play Console AAB warnings in `app/android/app/build.gradle` (`ndk.debugSymbolLevel = 'FULL'` for native debug symbols, and evaluate enabling R8/ProGuard `minifyEnabled true` + deobfuscation mapping); foreground service for sessions (not built; FGS permissions are out of the manifest until it is).
 
 ---
 

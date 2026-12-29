@@ -21,6 +21,7 @@ import {
   anonymousLabelForIndex,
 } from "./participants";
 import { forbidden, notFound } from "./validation";
+import { wakeOurmojiScheduler } from "./schedulerWake";
 import { DEFAULT_ROLE_WEIGHTS } from "~/utils/ourmoji/constants";
 import type {
   NewOurmojiExperimentParticipant,
@@ -87,6 +88,7 @@ export async function createExperiment(
     }));
 
   const participants = await insertParticipants(participantRows);
+  wakeOurmojiScheduler();
   return { run, participantIds: participants.map((p) => p.id) };
 }
 
@@ -110,6 +112,7 @@ export async function resumeExperiment(id: string): Promise<void> {
     forbidden(`Cannot resume an experiment in status "${run.status}"`);
   }
   await updateExperimentRunStatus(id, "active");
+  wakeOurmojiScheduler();
 }
 
 export async function transitionStatus(
@@ -117,4 +120,7 @@ export async function transitionStatus(
   next: OurmojiExperimentStatus,
 ): Promise<void> {
   await updateExperimentRunStatus(id, next);
+  if (next === "scheduled" || next === "active") {
+    wakeOurmojiScheduler();
+  }
 }
