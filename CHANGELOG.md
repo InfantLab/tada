@@ -7,9 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-29
+
 ### Changed
 
+- **Session settings** now read from top to bottom in the order a session happens: time to settle in, the opening bell, then each block with the bell that ends it. Each bell says when it rings ("Block 1 ends, block 2 begins"). Tap the minutes to type a number; the row of preset lengths is gone. Category and activity fold into one line.
 - **Privacy page and data processing agreement** describe how backups and account deletion work now. They no longer say the live database is encrypted on disk, because it isn't.
+
+- **Ourmoji scheduler** sleeps until an experiment is due, instead of checking every 15 minutes.
+
+### Fixed
+
+- Choosing **Silent** for one block no longer silences every block in the session.
 
 ## [0.8.1] - 2026-12-28
 

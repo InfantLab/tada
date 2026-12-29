@@ -2,7 +2,7 @@
 
 What's coming next. For what shipped, see [CHANGELOG.md](CHANGELOG.md) and the individual release notes.
 
-**Current:** v0.8.1 (web + native Android, Dec 2026) | **Remaining v0.8.x polish:** `/categories` overhaul | **Then:** v0.9.0 — features & alpha testers
+**Current:** v0.8.2 (web + native Android, Dec 2026) | **Remaining v0.8.x polish:** `/categories` overhaul | **Then:** v0.9.0 — features & alpha testers
 
 ---
 

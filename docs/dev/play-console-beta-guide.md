@@ -77,7 +77,7 @@ Internal testing has **no review**, is live in minutes, and lets you catch a bro
 
 1. **Test and release → Testing → Internal testing → Testers** tab → create an email list with just you (+ one other).
 2. **Releases** tab → **Create new release**. First time only: accept **Play App Signing** (Google holds the app signing key; your keystore becomes the *upload* key — keep it backed up regardless).
-3. Upload `app-release.aab`. Release name auto-fills (`801 (0.8.1)`). Add notes → **Next** → **Save and publish**.
+3. Upload `app-release.aab`. Release name auto-fills (`802 (0.8.2)`). Add notes → **Next** → **Save and publish**.
    - **Expected non-blocking Play Console warnings (safe to click through for beta):**
      1. *No deobfuscation file associated with this App Bundle (R8/ProGuard)* — `app/android/app/build.gradle` currently has `minifyEnabled false` for `release`. Enabling R8 (`minifyEnabled true` + `shrinkResources true`) shrinks the AAB and bundles the mapping file automatically; needs a quick smoke test of Capacitor/plugin reflection rules before turning on.
      2. *App Bundle contains native code, no debug symbols uploaded* — adding `ndk { debugSymbolLevel = 'FULL' }` inside `buildTypes.release` in `app/android/app/build.gradle` packages the native debug symbols directly into the AAB and clears this warning automatically.

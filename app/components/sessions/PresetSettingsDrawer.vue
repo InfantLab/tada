@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bellName, MAX_STRIKES, parseBell } from "~/utils/bells";
+import { describeSession } from "~/utils/presetSummary";
 import type { LinkMetadata } from "~/utils/linkPreview";
 
 export interface DrawerTimerInterval {
@@ -54,7 +54,6 @@ const emit = defineEmits<{
   "update:open": [value: boolean];
   "update:selectedCategory": [value: string];
   "update:selectedSubcategory": [value: string];
-  "update:noIntervalBells": [value: boolean];
   "update:startBell": [value: string];
   "update:warmUpSeconds": [value: number];
   "update:captureMood": [value: boolean];
@@ -71,32 +70,12 @@ const emit = defineEmits<{
   "save-new-preset": [];
 }>();
 
-const BELL_OPTIONS = [
-  { value: "bell", emoji: "🔔", label: "Bell" },
-  { value: "inkin", emoji: "🛎️", label: "Inkin" },
-  { value: "chime", emoji: "🎐", label: "Chime" },
-  { value: "gong", emoji: "🪘", label: "Gong" },
-  { value: "gong2", emoji: "🥁", label: "Gong 2" },
-  { value: "cymbal", emoji: "✨", label: "Cymbal" },
-  { value: "silence", emoji: "🔕", label: "Silent" },
-] as const;
+const WARMUP_OPTIONS = [0, 5, 10, 20, 30];
 
-const QUICK_MINUTES = [3, 5, 6, 10, 15, 20, 30, 45];
-const WARMUP_PRESETS = [0, 5, 10, 20, 30];
-
-const activeBlockIndex = ref(0);
+/** The bell picker that is open: "start", or the index of a block. */
+const openBell = ref<"start" | number | null>(null);
+const showActivity = ref(false);
 const showPracticeLink = ref(false);
-const showStartBellRow = ref(false);
-const ringingBell = ref<string | null>(null);
-
-watch(
-  () => props.intervals.length,
-  (len) => {
-    if (activeBlockIndex.value >= len) {
-      activeBlockIndex.value = Math.max(0, len - 1);
-    }
-  },
-);
 
 watch(
   () => props.practiceUrl,
@@ -106,23 +85,6 @@ watch(
   { immediate: true },
 );
 
-const activeBlock = computed<DrawerTimerInterval>(() => {
-  return (
-    props.intervals[activeBlockIndex.value] ??
-    props.intervals[0] ?? {
-      durationMinutes: 10,
-      repeats: 0,
-      bellSound: "bell",
-      customDuration: "",
-    }
-  );
-});
-
-const activeBellMeta = computed(() => {
-  const val = parseBell(activeBlock.value.bellSound).sound;
-  return BELL_OPTIONS.find((b) => b.value === val) ?? BELL_OPTIONS[0];
-});
-
 const totalFixedMinutes = computed(() => {
   return props.intervals.reduce((sum, int) => {
     const reps = int.repeats === 0 ? 1 : int.repeats;
@@ -131,20 +93,15 @@ const totalFixedMinutes = computed(() => {
 });
 
 const summaryLine = computed(() => {
-  const parts: string[] = [];
-  parts.push(props.warmUpSeconds > 0 ? `${props.warmUpSeconds}s warm-up` : "No warm-up");
-  if (props.noIntervalBells) {
-    parts.push("Silent");
-  } else if (props.timerMode === "unlimited") {
-    const first = props.intervals[0];
-    parts.push(`${first?.durationMinutes ?? 10}m ${activeBellMeta.value.emoji} ∞`);
-  } else {
-    parts.push(`${totalFixedMinutes.value}m ${activeBellMeta.value.emoji}`);
-  }
-  if (!props.noIntervalBells) {
-    parts.push(activeBellMeta.value.label);
-  }
-  return parts.join(" · ");
+  const timing = describeSession(
+    props.intervals.map((int) => ({
+      minutes: int.durationMinutes,
+      repeats: int.repeats,
+      sound: props.noIntervalBells ? "silence" : int.bellSound,
+    })),
+    props.timerMode === "fixed" ? totalFixedMinutes.value * 60 : null,
+  );
+  return props.warmUpSeconds > 0 ? `${props.warmUpSeconds}s to settle in · ${timing}` : timing;
 });
 
 const activeCategoryName = computed(() => {
@@ -159,72 +116,49 @@ const activeCategoryLabel = computed(() => {
   return [activeCategoryName.value, sub?.label].filter(Boolean).join(" › ");
 });
 
-function adjustMinutes(delta: number) {
-  const next = Math.max(1, Math.min(180, activeBlock.value.durationMinutes + delta));
-  emit("update-interval", activeBlockIndex.value, {
-    durationMinutes: next,
-    customDuration: "",
-  });
+function setRepeats(index: number, repeats: number) {
+  emit("update-interval", index, { repeats: Math.max(1, Math.min(24, repeats)) });
 }
 
-function setMinutes(mins: number) {
-  emit("update-interval", activeBlockIndex.value, {
-    durationMinutes: mins,
-    customDuration: "",
-  });
-}
-
-function adjustRepeats(delta: number) {
-  const current = Math.max(1, activeBlock.value.repeats || 1);
-  const next = Math.max(1, Math.min(24, current + delta));
-  emit("update-interval", activeBlockIndex.value, { repeats: next });
-}
-
-function selectIntervalBell(
-  sound: string,
-  strikes = parseBell(activeBlock.value.bellSound).strikes,
-) {
-  if (sound === "silence") {
-    emit("update:noIntervalBells", true);
-    emit("update-interval", activeBlockIndex.value, { bellSound: "silence" });
-    return;
-  }
-  emit("update:noIntervalBells", false);
-  emit("update-interval", activeBlockIndex.value, {
-    bellSound: bellName(sound, strikes),
-  });
-  triggerBellPreview(sound, strikes);
-}
-
-function selectStartBell(
-  sound: string,
-  strikes = parseBell(props.startBell).strikes,
-) {
-  emit("update:startBell", bellName(sound, strikes));
-  if (sound !== "silence") {
-    triggerBellPreview(sound, strikes);
-  }
-}
-
-function setActivity(event: Event) {
+function setActivity(index: number, event: Event) {
   const slug = (event.target as HTMLSelectElement).value;
-  emit("update-interval", activeBlockIndex.value, {
+  emit("update-interval", index, {
     activity: slug === props.selectedSubcategory ? undefined : slug,
   });
 }
 
-function triggerBellPreview(sound: string, strikes: number) {
-  emit("preview-bell", bellName(sound, strikes));
-  ringingBell.value = sound;
-  setTimeout(() => {
-    if (ringingBell.value === sound) ringingBell.value = null;
-  }, 450);
+/** A block's bell rings when the block ends, so say what that moment is. */
+function blockBellLabel(index: number): string {
+  const block = props.intervals[index];
+  if (props.timerMode === "unlimited") return `Every ${block?.durationMinutes ?? 10} minutes`;
+  const isLast = index === props.intervals.length - 1;
+  if ((block?.repeats ?? 1) > 1) {
+    return isLast ? "After each round, and to finish" : `After each round of block ${index + 1}`;
+  }
+  return isLast ? "To finish" : `Block ${index + 1} ends, block ${index + 2} begins`;
 }
 
-function bellEmojiFor(sound: string): string {
-  const { sound: base, strikes } = parseBell(sound);
-  const emoji = BELL_OPTIONS.find((b) => b.value === base)?.emoji ?? "🔔";
-  return strikes > 1 ? `${emoji}×${strikes}` : emoji;
+function bellOf(index: number): string {
+  return props.noIntervalBells ? "silence" : (props.intervals[index]?.bellSound ?? "bell");
+}
+
+function toggleBell(which: "start" | number) {
+  openBell.value = openBell.value === which ? null : which;
+}
+
+function setStartBell(name: string) {
+  emit("update:startBell", name);
+  emit("preview-bell", name);
+}
+
+function setBlockBell(index: number, name: string) {
+  emit("update-interval", index, { bellSound: name });
+  emit("preview-bell", name);
+}
+
+function removeBlock(index: number) {
+  openBell.value = null;
+  emit("remove-interval", index);
 }
 </script>
 
@@ -281,18 +215,23 @@ function bellEmojiFor(sound: string): string {
       v-show="open"
       class="px-4 pb-4 pt-3 border-t border-text-light-muted/15 dark:border-text-dark-muted/15 space-y-4"
     >
-      <!-- 1. Category & Activity (two visually distinct levels) -->
-      <div class="space-y-2.5">
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted">
-              Category
-            </span>
-            <span class="text-xs font-medium text-text-light-secondary dark:text-text-dark-secondary">
-              {{ activeCategoryLabel }}
-            </span>
-          </div>
+      <!-- 1. Activity: one row until it's opened -->
+      <button
+        type="button"
+        class="w-full min-h-[40px] flex items-center justify-between gap-3 text-left text-xs"
+        :aria-expanded="showActivity"
+        @click="showActivity = !showActivity"
+      >
+        <span class="font-semibold text-text-light-primary dark:text-text-dark-primary">
+          {{ activeCategoryLabel }}
+        </span>
+        <span class="shrink-0 font-semibold text-lotus-teal">
+          {{ showActivity ? "Done" : "Change" }}
+        </span>
+      </button>
 
+      <div v-if="showActivity" class="space-y-2.5">
+        <div>
           <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
             <button
               v-for="cat in categoryOptions"
@@ -339,26 +278,14 @@ function bellEmojiFor(sound: string): string {
         </div>
       </div>
 
-      <!-- 2. Cadence (Open-ended vs Timed blocks + Tactile Stepper) -->
+      <!-- 2. The session, top to bottom in the order it happens -->
       <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted">
-            Cadence
-          </span>
-          <span
-            v-if="timerMode === 'fixed'"
-            class="text-xs font-semibold text-gold-light dark:text-gold-dark"
-          >
-            {{ totalFixedMinutes }}m total
-          </span>
-        </div>
-
         <div
-          class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-pearl-base dark:bg-cosmic-void/75 border border-text-light-muted/15 dark:border-text-dark-muted/20 mb-2.5"
+          class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-pearl-base dark:bg-cosmic-void/75 border border-text-light-muted/15 dark:border-text-dark-muted/20 mb-2"
         >
           <button
             type="button"
-            class="py-1.5 rounded-lg text-xs font-bold transition-all"
+            class="py-2 rounded-lg text-xs font-bold transition-all"
             :class="
               timerMode === 'unlimited'
                 ? 'bg-white dark:bg-cosmic-indigo-light text-gold-light dark:text-gold-dark shadow-sm'
@@ -382,298 +309,119 @@ function bellEmojiFor(sound: string): string {
           </button>
         </div>
 
-        <!-- Multi-block pill strip (in Timed blocks mode) -->
-        <div v-if="timerMode === 'fixed'" class="flex flex-wrap items-center gap-1.5 mb-2.5">
-          <button
-            v-for="(blk, idx) in intervals"
-            :key="idx"
-            type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border transition-colors"
-            :class="
-              activeBlockIndex === idx
-                ? 'bg-gold-highlight/40 dark:bg-gold-dark/20 border-gold-light dark:border-gold-dark text-text-light-primary dark:text-text-dark-primary'
-                : 'bg-pearl-base dark:bg-cosmic-void/60 border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary'
-            "
-            @click="activeBlockIndex = idx"
+        <label class="min-h-[40px] flex items-center justify-between gap-3 text-xs">
+          <span class="text-text-light-secondary dark:text-text-dark-secondary">Time to settle in</span>
+          <select
+            :value="warmUpSeconds"
+            class="px-3 py-1.5 rounded-xl bg-pearl-base dark:bg-cosmic-void border border-text-light-muted/20 dark:border-text-dark-muted/25 font-semibold text-text-light-primary dark:text-text-dark-primary"
+            @change="emit('update:warmUpSeconds', Number(($event.target as HTMLSelectElement).value))"
           >
-            <span>{{ idx + 1 }}.</span>
-            <span>{{ blk.durationMinutes }}m{{ blk.repeats > 1 ? ` ×${blk.repeats}` : "" }}</span>
-            <span>{{ bellEmojiFor(blk.bellSound) }}</span>
-            <span
-              v-if="intervals.length > 1"
-              class="ml-0.5 opacity-60 hover:opacity-100 hover:text-red-500"
-              title="Remove block"
-              @click.stop="emit('remove-interval', idx)"
-            >
-              ×
-            </span>
-          </button>
-          <button
-            type="button"
-            class="px-2.5 py-1 rounded-xl text-xs font-semibold border border-dashed border-text-light-muted/30 dark:border-text-dark-muted/30 text-text-light-muted dark:text-text-dark-muted hover:border-gold-light dark:hover:border-gold-dark hover:text-gold-light dark:hover:text-gold-dark transition-colors"
-            @click="
-              emit('add-interval');
-              activeBlockIndex = intervals.length;
-            "
+            <option v-for="sec in WARMUP_OPTIONS" :key="sec" :value="sec">
+              {{ sec === 0 ? "None" : `${sec} seconds` }}
+            </option>
+          </select>
+        </label>
+
+        <SessionsBellRow
+          label="To begin"
+          :model-value="startBell"
+          :open="openBell === 'start'"
+          @toggle="toggleBell('start')"
+          @update:model-value="setStartBell"
+        />
+
+        <template v-for="(block, idx) in intervals" :key="idx">
+          <div
+            class="my-1 p-2.5 rounded-2xl bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 space-y-2"
           >
-            + Block
-          </button>
-        </div>
-
-        <!-- Tactile Stepper -->
-        <div
-          class="flex items-center justify-between gap-2 p-2 rounded-2xl bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/15 dark:border-text-dark-muted/20 mb-2"
-        >
-          <div class="flex items-center gap-1">
-            <button
-              type="button"
-              class="w-8 h-8 rounded-xl bg-white dark:bg-cosmic-indigo border border-text-light-muted/20 dark:border-text-dark-muted/25 text-xs font-bold hover:border-gold-light dark:hover:border-gold-dark"
-              aria-label="Decrease by 5 minutes"
-              @click="adjustMinutes(-5)"
-            >
-              −5
-            </button>
-            <button
-              type="button"
-              class="w-8 h-8 rounded-xl bg-white dark:bg-cosmic-indigo border border-text-light-muted/20 dark:border-text-dark-muted/25 text-base font-bold hover:border-gold-light dark:hover:border-gold-dark"
-              aria-label="Decrease by 1 minute"
-              @click="adjustMinutes(-1)"
-            >
-              −
-            </button>
-          </div>
-
-          <div class="text-center min-w-0">
-            <div class="font-mono text-xl font-bold text-text-light-primary dark:text-text-dark-primary leading-tight">
-              {{ activeBlock.durationMinutes }} min
+            <div v-if="timerMode === 'fixed' && intervals.length > 1" class="flex items-center gap-2 text-xs">
+              <span class="font-bold text-text-light-muted dark:text-text-dark-muted">{{ idx + 1 }}</span>
+              <select
+                :value="block.activity || selectedSubcategory"
+                :aria-label="`Block ${idx + 1} activity`"
+                class="flex-1 min-w-0 py-1.5 bg-transparent font-semibold text-text-light-primary dark:text-text-dark-primary"
+                @change="setActivity(idx, $event)"
+              >
+                <option
+                  v-for="sub in subcategoryOptions"
+                  :key="sub.value"
+                  :value="sub.value"
+                  class="bg-white dark:bg-cosmic-void"
+                >
+                  {{ sub.icon }} {{ sub.label }}
+                </option>
+              </select>
+              <button
+                type="button"
+                class="w-8 h-8 shrink-0 rounded-full text-base text-text-light-muted dark:text-text-dark-muted hover:text-red-500"
+                :aria-label="`Remove block ${idx + 1}`"
+                @click="removeBlock(idx)"
+              >
+                ×
+              </button>
             </div>
-            <div class="text-[11px] text-text-light-muted dark:text-text-dark-muted">
-              <template v-if="timerMode === 'unlimited'">
-                {{ noIntervalBells ? "silent count-up" : `bell every ${activeBlock.durationMinutes}m` }}
-              </template>
-              <template v-else>
-                block {{ activeBlockIndex + 1 }} duration
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <SessionsMinutesInput
+                :model-value="block.durationMinutes"
+                :label="timerMode === 'fixed' ? `Block ${idx + 1} minutes` : 'Minutes between bells'"
+                @update:model-value="emit('update-interval', idx, { durationMinutes: $event, customDuration: '' })"
+              />
+              <template v-if="timerMode === 'fixed'">
+                <button
+                  v-if="block.repeats <= 1"
+                  type="button"
+                  class="h-10 px-2 text-xs font-semibold text-text-light-muted dark:text-text-dark-muted hover:text-gold-light dark:hover:text-gold-dark"
+                  :aria-label="`Repeat block ${idx + 1}`"
+                  @click="setRepeats(idx, 2)"
+                >
+                  ↻ Repeat
+                </button>
+                <div v-else class="inline-flex items-center text-xs">
+                  <button
+                    type="button"
+                    class="w-9 h-10 text-base font-bold"
+                    :aria-label="`Block ${idx + 1}: fewer rounds`"
+                    @click="setRepeats(idx, block.repeats - 1)"
+                  >
+                    −
+                  </button>
+                  <span class="font-semibold">×{{ block.repeats }}</span>
+                  <button
+                    type="button"
+                    class="w-9 h-10 text-base font-bold"
+                    :aria-label="`Block ${idx + 1}: more rounds`"
+                    @click="setRepeats(idx, block.repeats + 1)"
+                  >
+                    +
+                  </button>
+                </div>
               </template>
             </div>
           </div>
 
-          <div class="flex items-center gap-1">
-            <button
-              type="button"
-              class="w-8 h-8 rounded-xl bg-white dark:bg-cosmic-indigo border border-text-light-muted/20 dark:border-text-dark-muted/25 text-base font-bold hover:border-gold-light dark:hover:border-gold-dark"
-              aria-label="Increase by 1 minute"
-              @click="adjustMinutes(1)"
-            >
-              +
-            </button>
-            <button
-              type="button"
-              class="w-8 h-8 rounded-xl bg-white dark:bg-cosmic-indigo border border-text-light-muted/20 dark:border-text-dark-muted/25 text-xs font-bold hover:border-gold-light dark:hover:border-gold-dark"
-              aria-label="Increase by 5 minutes"
-              @click="adjustMinutes(5)"
-            >
-              +5
-            </button>
-          </div>
-        </div>
+          <SessionsBellRow
+            :label="blockBellLabel(idx)"
+            :model-value="bellOf(idx)"
+            :open="openBell === idx"
+            @toggle="toggleBell(idx)"
+            @update:model-value="setBlockBell(idx, $event)"
+          />
+        </template>
 
-        <!-- Quick duration chips + Repeats stepper in fixed mode -->
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div v-if="timerMode === 'fixed'" class="flex items-center justify-between gap-3 text-xs">
           <button
-            v-for="mins in QUICK_MINUTES"
-            :key="mins"
             type="button"
-            class="px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors"
-            :class="
-              activeBlock.durationMinutes === mins
-                ? 'bg-gold-highlight/40 dark:bg-gold-dark/20 border-gold-light dark:border-gold-dark text-text-light-primary dark:text-text-dark-primary'
-                : 'bg-pearl-base dark:bg-cosmic-void/60 border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light/50'
-            "
-            @click="setMinutes(mins)"
+            class="min-h-[40px] font-semibold text-lotus-teal hover:underline"
+            @click="emit('add-interval')"
           >
-            {{ mins }}m
+            + Add a block
           </button>
-
-          <div
-            v-if="timerMode === 'fixed'"
-            class="ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-xs"
-          >
-            <span class="text-text-light-muted dark:text-text-dark-muted">Repeat</span>
-            <button
-              type="button"
-              class="w-5 h-5 rounded-full font-bold hover:bg-pearl-mist dark:hover:bg-cosmic-indigo"
-              aria-label="Fewer repeats"
-              @click="adjustRepeats(-1)"
-            >
-              −
-            </button>
-            <span class="font-mono font-bold text-text-light-primary dark:text-text-dark-primary px-0.5">
-              ×{{ Math.max(1, activeBlock.repeats || 1) }}
-            </span>
-            <button
-              type="button"
-              class="w-5 h-5 rounded-full font-bold hover:bg-pearl-mist dark:hover:bg-cosmic-indigo"
-              aria-label="More repeats"
-              @click="adjustRepeats(1)"
-            >
-              +
-            </button>
-          </div>
+          <span class="font-semibold text-gold-light dark:text-gold-dark">{{ totalFixedMinutes }} min total</span>
         </div>
       </div>
 
-      <!-- What this block is, for sessions like sit - walk - sit -->
-      <label
-        v-if="timerMode === 'fixed' && intervals.length > 1"
-        class="flex items-center justify-between gap-3 text-xs"
-      >
-        <span class="font-semibold text-text-light-secondary dark:text-text-dark-secondary">
-          Block {{ activeBlockIndex + 1 }} is
-        </span>
-        <select
-          :value="activeBlock.activity || selectedSubcategory"
-          class="px-3 py-1.5 rounded-xl bg-pearl-base dark:bg-cosmic-void border border-text-light-muted/20 dark:border-text-dark-muted/25 text-text-light-primary dark:text-text-dark-primary"
-          @change="setActivity"
-        >
-          <option v-for="sub in subcategoryOptions" :key="sub.value" :value="sub.value">
-            {{ sub.icon }} {{ sub.label }}
-          </option>
-        </select>
-      </label>
-
-      <!-- 3. Bell Sound Chips (with instant audio preview) -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted">
-            {{ timerMode === "fixed" ? `Block ${activeBlockIndex + 1} bell` : "Interval bell" }}
-          </span>
-          <button
-            type="button"
-            class="text-[11px] font-semibold text-lotus-teal hover:underline"
-            @click="showStartBellRow = !showStartBellRow"
-          >
-            {{ showStartBellRow ? "Hide start bell" : `Start bell: ${bellEmojiFor(startBell)}` }}
-          </button>
-        </div>
-
-        <div class="flex flex-wrap gap-1.5">
-          <button
-            v-for="sound in BELL_OPTIONS"
-            :key="sound.value"
-            type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold border transition-all"
-            :class="[
-              (noIntervalBells && sound.value === 'silence') ||
-              (!noIntervalBells && parseBell(activeBlock.bellSound).sound === sound.value)
-                ? 'bg-gold-highlight/40 dark:bg-gold-dark/20 border-gold-light dark:border-gold-dark text-text-light-primary dark:text-text-dark-primary'
-                : 'bg-pearl-base dark:bg-cosmic-void/60 border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary hover:border-gold-light/50',
-              ringingBell === sound.value ? 'scale-105 ring-2 ring-gold-dark/50' : '',
-            ]"
-            @click="selectIntervalBell(sound.value)"
-          >
-            <span>{{ sound.emoji }}</span>
-            <span>{{ sound.label }}</span>
-          </button>
-        </div>
-
-        <div v-if="!noIntervalBells && parseBell(activeBlock.bellSound).sound !== 'silence'" class="mt-2">
-          <div
-            class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-xs"
-          >
-            <span class="text-text-light-muted dark:text-text-dark-muted">Rings</span>
-            <button
-              v-for="count in MAX_STRIKES"
-              :key="count"
-              type="button"
-              class="w-6 h-6 rounded-full font-bold"
-              :class="
-                parseBell(activeBlock.bellSound).strikes === count
-                  ? 'bg-gold-highlight/60 dark:bg-gold-dark/30 text-text-light-primary dark:text-text-dark-primary'
-                  : 'text-text-light-muted dark:text-text-dark-muted hover:bg-pearl-mist dark:hover:bg-cosmic-indigo'
-              "
-              :aria-pressed="parseBell(activeBlock.bellSound).strikes === count"
-              :aria-label="`Bell rings ${count} ${count === 1 ? 'time' : 'times'}`"
-              @click="selectIntervalBell(parseBell(activeBlock.bellSound).sound, count)"
-            >
-              {{ count }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Optional Start Bell row -->
-        <div v-if="showStartBellRow" class="mt-2.5 pt-2.5 border-t border-text-light-muted/15 dark:border-text-dark-muted/15">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted mb-1.5">
-            Start bell
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="sound in BELL_OPTIONS"
-              :key="'start-' + sound.value"
-              type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all"
-              :class="
-                parseBell(startBell).sound === sound.value
-                  ? 'bg-lotus-teal/20 border-lotus-teal text-text-light-primary dark:text-text-dark-primary'
-                  : 'bg-pearl-base dark:bg-cosmic-void/60 border-text-light-muted/20 dark:border-text-dark-muted/20 text-text-light-secondary dark:text-text-dark-secondary'
-              "
-              @click="selectStartBell(sound.value)"
-            >
-              <span>{{ sound.emoji }}</span>
-              <span>{{ sound.label }}</span>
-            </button>
-          </div>
-          <div v-if="parseBell(startBell).sound !== 'silence'" class="mt-2">
-          <div
-            class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-pearl-base dark:bg-cosmic-void/70 border border-text-light-muted/20 dark:border-text-dark-muted/25 text-xs"
-          >
-            <span class="text-text-light-muted dark:text-text-dark-muted">Rings</span>
-            <button
-              v-for="count in MAX_STRIKES"
-              :key="count"
-              type="button"
-              class="w-6 h-6 rounded-full font-bold"
-              :class="
-                parseBell(startBell).strikes === count
-                  ? 'bg-gold-highlight/60 dark:bg-gold-dark/30 text-text-light-primary dark:text-text-dark-primary'
-                  : 'text-text-light-muted dark:text-text-dark-muted hover:bg-pearl-mist dark:hover:bg-cosmic-indigo'
-              "
-              :aria-pressed="parseBell(startBell).strikes === count"
-              :aria-label="`Start bell rings ${count} ${count === 1 ? 'time' : 'times'}`"
-              @click="selectStartBell(parseBell(startBell).sound, count)"
-            >
-              {{ count }}
-            </button>
-          </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. Settle-in Warm-up -->
-      <div>
-        <div class="text-[11px] font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted mb-1.5">
-          Settle-in warm-up
-        </div>
-        <div
-          class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-pearl-base dark:bg-cosmic-void/75 border border-text-light-muted/15 dark:border-text-dark-muted/20"
-        >
-          <button
-            v-for="sec in WARMUP_PRESETS"
-            :key="sec"
-            type="button"
-            class="py-1.5 rounded-lg text-xs font-semibold transition-all"
-            :class="
-              warmUpSeconds === sec
-                ? 'bg-white dark:bg-cosmic-indigo-light text-gold-light dark:text-gold-dark shadow-sm font-bold'
-                : 'text-text-light-muted dark:text-text-dark-muted'
-            "
-            @click="emit('update:warmUpSeconds', sec)"
-          >
-            {{ sec === 0 ? "Off" : `${sec}s` }}
-          </button>
-        </div>
-      </div>
-
-      <!-- 5. After session & optional Practice link -->
+      <!-- 3. After session & optional Practice link -->
       <div>
         <div class="text-[11px] font-bold uppercase tracking-wider text-text-light-muted dark:text-text-dark-muted mb-1.5">
           After session
@@ -768,7 +516,7 @@ function bellEmojiFor(sound: string): string {
         </div>
       </div>
 
-      <!-- 6. Unmistakable Preset Ownership Footer -->
+      <!-- 4. Unmistakable Preset Ownership Footer -->
       <div
         class="pt-3 border-t border-text-light-muted/15 dark:border-text-dark-muted/15 flex items-center justify-between gap-2 flex-wrap"
       >

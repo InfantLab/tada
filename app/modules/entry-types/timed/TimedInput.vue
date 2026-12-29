@@ -403,6 +403,9 @@ const bellTrackNodes = computed<Array<{ label: string; accent: boolean }>>(() =>
   if (warmUpSeconds.value > 0) {
     nodes.push({ label: `⏳ ${warmUpSeconds.value}s`, accent: false });
   }
+  if (startBell.value !== "silence") {
+    nodes.push({ label: iconFor(startBell.value), accent: false });
+  }
 
   if (noIntervalBells.value) {
     nodes.push({ label: "🔕 Silent", accent: true });
@@ -1422,7 +1425,14 @@ function handleUpdateInterval(
 ) {
   const current = intervals.value[index];
   if (!current) return;
-  intervals.value[index] = { ...current, ...patch };
+  if (patch.bellSound !== undefined && noIntervalBells.value) {
+    // Every block was silent; only the one being changed gets a bell
+    intervals.value = intervals.value.map((int) => ({ ...int, bellSound: "silence" }));
+  }
+  intervals.value[index] = { ...intervals.value[index]!, ...patch };
+  if (patch.bellSound !== undefined) {
+    noIntervalBells.value = intervals.value.every((int) => int.bellSound === "silence");
+  }
   presetDirty.value = true;
 }
 
@@ -1430,7 +1440,8 @@ function handleAddInterval() {
   intervals.value.push({
     durationMinutes: 10,
     repeats: 1,
-    bellSound: intervals.value[0]?.bellSound || "bell",
+    // One strike of the same bell to finish; the block before keeps its own
+    bellSound: bellName(intervals.value[intervals.value.length - 1]?.bellSound),
     customDuration: "",
   });
   presetDirty.value = true;
@@ -1439,6 +1450,7 @@ function handleAddInterval() {
 function handleRemoveInterval(index: number) {
   if (intervals.value.length <= 1) return;
   intervals.value.splice(index, 1);
+  noIntervalBells.value = intervals.value.every((int) => int.bellSound === "silence");
   presetDirty.value = true;
 }
 
@@ -1891,12 +1903,11 @@ onUnmounted(() => {
       </div>
 
       <!-- Below timer: Preset-Owned Tactile Settings Drawer -->
-      <div v-if="!isRunning" class="w-full max-w-lg">
+      <div v-if="!isRunning" class="w-full max-w-lg mb-20">
         <SessionsPresetSettingsDrawer
           v-model:open="showSettings"
           v-model:selected-category="selectedCategory"
           v-model:selected-subcategory="selectedSubcategory"
-          v-model:no-interval-bells="noIntervalBells"
           v-model:start-bell="startBell"
           v-model:warm-up-seconds="warmUpSeconds"
           v-model:capture-mood="captureMood"
@@ -1910,6 +1921,7 @@ onUnmounted(() => {
           :category-options="categoryOptions"
           :subcategory-options="subcategoryOptions"
           :timer-mode="timerMode"
+          :no-interval-bells="noIntervalBells"
           :intervals="intervals"
           :practice-metadata="practiceMetadata"
           :is-fetching-link-preview="isFetchingLinkPreview"
