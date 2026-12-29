@@ -17,6 +17,7 @@ import changePasswordHandler from "~/server/api/auth/change-password.post";
 import resetPasswordHandler from "~/server/api/auth/reset-password.post";
 import { pickLoginUser } from "~/server/utils/findUser";
 import { verifyPassword } from "~/server/utils/password";
+import { sendVerificationLink } from "~/server/utils/emailVerification";
 import {
   createSession,
   setSessionCookie,
@@ -91,7 +92,7 @@ vi.mock("~/server/db", () => ({
 }));
 
 vi.mock("~/server/db/schema", () => ({
-  users: { username: "username", id: "id" },
+  users: { username: "username", id: "id", email: "email" },
   sessions: { id: "id", userId: "user_id" },
   passwordResetTokens: { tokenHash: "token_hash", userId: "user_id" },
 }));
@@ -120,6 +121,10 @@ vi.mock("~/server/utils/authEvents", () => ({
 vi.mock("~/server/utils/email", () => ({
   isEmailConfigured: vi.fn().mockReturnValue(false),
   sendEmail: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock("~/server/utils/emailVerification", () => ({
+  sendVerificationLink: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock("~/server/templates/email", () => ({
@@ -414,6 +419,76 @@ describe("POST /api/auth/register", () => {
     await expect(registerHandler(mockEvent())).rejects.toThrow(
       "Username already taken",
     );
+  });
+
+  it("saves a tidied email and sends a verification link", async () => {
+    setReadBody({
+      username: "newuser",
+      password: "securepass123",
+      email: " New.User@Example.com ",
+    });
+    mocks.db.limit.mockResolvedValueOnce([]); // username free
+    mocks.db.limit.mockResolvedValueOnce([]); // email free
+
+    await registerHandler(mockEvent());
+
+    expect(mocks.db.values.mock.calls[0]?.[0]).toMatchObject({
+      email: "new.user@example.com",
+    });
+    expect(sendVerificationLink).toHaveBeenCalledWith({
+      id: "generated-id-1234",
+      username: "newuser",
+      email: "new.user@example.com",
+    });
+  });
+
+  it("still registers without an email (older Android apps)", async () => {
+    setReadBody({ username: "newuser", password: "securepass123" });
+    mocks.db.limit.mockResolvedValueOnce([]);
+
+    const result = await registerHandler(mockEvent());
+
+    expect(result.success).toBe(true);
+    expect(mocks.db.values.mock.calls[0]?.[0]).toMatchObject({ email: null });
+    expect(sendVerificationLink).not.toHaveBeenCalled();
+  });
+
+  it.each(["not-an-email", 42])("rejects invalid email %s", async (email) => {
+    setReadBody({ username: "newuser", password: "securepass123", email });
+
+    await expect(registerHandler(mockEvent())).rejects.toThrow(
+      "Please enter a valid email address",
+    );
+    expect(mocks.db.values).not.toHaveBeenCalled();
+  });
+
+  it("rejects an email that already has an account", async () => {
+    setReadBody({
+      username: "newuser",
+      password: "securepass123",
+      email: "taken@example.com",
+    });
+    mocks.db.limit.mockResolvedValueOnce([]); // username free
+    mocks.db.limit.mockResolvedValueOnce([{ id: "user-existing" }]);
+
+    await expect(registerHandler(mockEvent())).rejects.toThrow(
+      "This email already has an account",
+    );
+    expect(mocks.db.values).not.toHaveBeenCalled();
+  });
+
+  it("registers even if the verification email fails", async () => {
+    setReadBody({
+      username: "newuser",
+      password: "securepass123",
+      email: "new@example.com",
+    });
+    mocks.db.limit.mockResolvedValueOnce([]);
+    mocks.db.limit.mockResolvedValueOnce([]);
+    vi.mocked(sendVerificationLink).mockRejectedValueOnce(new Error("SMTP"));
+
+    const result = await registerHandler(mockEvent());
+    expect(result.success).toBe(true);
   });
 
   it("should default timezone to UTC when not provided", async () => {

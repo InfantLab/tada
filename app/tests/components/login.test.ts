@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import { createError } from "h3";
+import { createError, readBody } from "h3";
 import {
   mountSuspended,
   mockNuxtImport,
@@ -53,7 +53,10 @@ registerEndpoint("/api/auth/login", () => {
   return {};
 });
 
-registerEndpoint("/api/auth/register", () => {
+let registerBody: Record<string, unknown> | null = null;
+
+registerEndpoint("/api/auth/register", async (event) => {
+  registerBody = await readBody(event);
   if (authShouldFail) {
     throw createError({ statusCode: 400, statusMessage: authErrorMessage });
   }
@@ -64,6 +67,7 @@ describe("Login Page", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockHasUsers = true;
+    registerBody = null;
     authShouldFail = false;
     authErrorMessage = "Authentication failed";
   });
@@ -248,6 +252,35 @@ describe("Login Page", () => {
       expect(wrapper.text()).toContain(
         "Password must be at least 8 characters",
       );
+    });
+
+    it("asks for an email and does not submit without one", async () => {
+      const wrapper = await mountInRegisterMode();
+
+      await wrapper.find("input#username").setValue("newuser");
+      await wrapper.find("input#password").setValue("password123");
+      await wrapper.find("input#confirmPassword").setValue("password123");
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+
+      expect(wrapper.text()).toContain("Please add your email");
+      expect(registerBody).toBeNull();
+    });
+
+    it("sends the email when registering", async () => {
+      const wrapper = await mountInRegisterMode();
+
+      await wrapper.find("input#username").setValue("newuser");
+      await wrapper.find("input#email").setValue("new@example.com");
+      await wrapper.find("input#password").setValue("password123");
+      await wrapper.find("input#confirmPassword").setValue("password123");
+      await wrapper.find("form").trigger("submit");
+      await vi.waitFor(() => expect(navigateToMock).toHaveBeenCalledWith("/"));
+
+      expect(registerBody).toMatchObject({
+        username: "newuser",
+        email: "new@example.com",
+      });
     });
 
     it("does not submit when passwords do not match", async () => {

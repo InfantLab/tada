@@ -19,7 +19,7 @@ const isLoading = ref(false);
 const requireEmail = ref(true);
 onMounted(async () => {
   try {
-    const response = await $fetch<{ hasUsers: boolean }>("/api/auth/check");
+    const response = await $fetch<{ hasUsers: boolean }>("/api/auth/has-users");
     requireEmail.value = response.hasUsers;
   } catch {
     // Default to requiring email if check fails
@@ -133,7 +133,11 @@ async function handleRegister() {
               :required="requireEmail"
               class="w-full px-3 py-2 border border-stone-300 dark:border-stone-600 rounded-lg focus:ring-2 focus:ring-tada-500 focus:border-transparent bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100"
               placeholder="you@example.com"
+              aria-describedby="email-hint"
             >
+            <p id="email-hint" class="mt-1 text-sm text-stone-600 dark:text-stone-400">
+              So you can reset your password if you forget it.
+            </p>
           </div>
 
           <!-- Password -->

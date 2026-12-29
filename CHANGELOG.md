@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Signing up saves your email.** Both sign-up forms now ask for one, and the server keeps it and sends a verification link. Before, the email was dropped, so new accounts couldn't sign in with it or reset a forgotten password. Android apps up to 0.8.2 can still sign up without one.
+- **Buttons on the password reset and email verification pages** can be seen in dark mode. They were dark purple on dark purple.
+
 ## [0.8.2] - 2026-12-29
 
 ### Changed

@@ -6,7 +6,8 @@ import { nanoid } from "nanoid";
 import { createStarterPresets } from "~/server/utils/starterPresets";
 import { createLogger } from "~/server/utils/logger";
 import { hashPassword } from "~/server/utils/password";
-import { isUsernameTaken } from "~/server/utils/findUser";
+import { isEmailTaken, isUsernameTaken } from "~/server/utils/findUser";
+import { sendVerificationLink } from "~/server/utils/emailVerification";
 import { apiError, internalError } from "~/server/utils/response";
 import { upsertWeeklyRhythmSettings, refreshNextDueTimes } from "~/server/services/weekly-rhythms/settings";
 
@@ -15,6 +16,7 @@ const logger = createLogger("api:auth:register");
 interface RegisterBody {
   username: string;
   password: string;
+  email?: string;
   timezone?: string;
 }
 
@@ -43,10 +45,34 @@ export default defineEventHandler(async (event) => {
       );
     }
 
+    // Optional: Android apps up to 0.8.2 have no email box on their form
+    if (body.email != null && typeof body.email !== "string") {
+      throw createError(
+        apiError(event, "INVALID_EMAIL_FORMAT", "Please enter a valid email address", 400)
+      );
+    }
+    const email = body.email?.trim().toLowerCase() || null;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw createError(
+        apiError(event, "INVALID_EMAIL_FORMAT", "Please enter a valid email address", 400)
+      );
+    }
+
     // Check if username already exists (ignoring case)
     if (await isUsernameTaken(username)) {
       throw createError(
         apiError(event, "USERNAME_TAKEN", "Username already taken", 400)
+      );
+    }
+
+    if (email && (await isEmailTaken(email))) {
+      throw createError(
+        apiError(
+          event,
+          "EMAIL_TAKEN",
+          "This email already has an account. Try signing in, or reset your password.",
+          400
+        )
       );
     }
 
@@ -58,6 +84,7 @@ export default defineEventHandler(async (event) => {
     await db.insert(users).values({
       id: userId,
       username,
+      email,
       passwordHash,
       timezone: body.timezone || "UTC",
     });
@@ -85,6 +112,15 @@ export default defineEventHandler(async (event) => {
     } catch (settingsErr) {
       // Non-fatal — user can enable manually in settings
       logger.error("Failed to create default weekly rhythm settings", settingsErr);
+    }
+
+    // Not awaited, so a slow mail server can't hold up sign-up
+    if (email) {
+      sendVerificationLink({ id: userId, username, email }).catch(
+        (emailErr: unknown) => {
+          logger.error("Failed to send verification email", emailErr);
+        }
+      );
     }
 
     logger.info("User registered successfully", { username });

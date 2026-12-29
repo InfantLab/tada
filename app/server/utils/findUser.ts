@@ -58,6 +58,16 @@ export async function findLoginUser(identifier: string): Promise<User | null> {
   return pickLoginUser(candidates, identifier);
 }
 
+/** Whether an email is already on an account, ignoring case */
+export async function isEmailTaken(email: string): Promise<boolean> {
+  const existing = await db
+    .select()
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
+    .limit(1);
+  return existing.length > 0;
+}
+
 /** Whether a username is taken, ignoring case */
 export async function isUsernameTaken(username: string): Promise<boolean> {
   const existing = await db

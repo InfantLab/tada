@@ -4,6 +4,7 @@ definePageMeta({
 });
 
 const username = ref("");
+const email = ref("");
 const password = ref("");
 const confirmPassword = ref("");
 const isLoading = ref(false);
@@ -84,6 +85,10 @@ async function handleSubmit() {
       error.value = "Password must be at least 8 characters";
       return;
     }
+    if (!email.value.trim()) {
+      error.value = "Please add your email, so you can reset your password";
+      return;
+    }
   }
 
   isLoading.value = true;
@@ -104,6 +109,7 @@ async function handleSubmit() {
       body: JSON.stringify({
         username: username.value,
         password: password.value,
+        ...(mode.value === "register" ? { email: email.value } : {}),
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }),
     });
@@ -187,6 +193,32 @@ async function handleSubmit() {
                   : 'Enter your username or email'
               "
             />
+          </div>
+
+          <!-- Email (register only) -->
+          <div v-if="mode === 'register'">
+            <label
+              for="email"
+              class="block text-sm font-medium text-text-light-primary dark:text-text-dark-primary mb-2"
+            >
+              Email
+            </label>
+            <input
+              id="email"
+              v-model="email"
+              type="email"
+              autocomplete="email"
+              required
+              aria-describedby="email-hint"
+              class="w-full px-4 py-3 rounded-lg border border-text-light-muted/30 dark:border-text-dark-muted/30 bg-pearl-base dark:bg-cosmic-void text-text-light-primary dark:text-text-dark-primary focus:outline-none focus:ring-2 focus:ring-tada-500 dark:focus:ring-tada-500 focus:border-transparent"
+              placeholder="you@example.com"
+            />
+            <p
+              id="email-hint"
+              class="mt-2 text-sm text-text-light-secondary dark:text-text-dark-secondary"
+            >
+              So you can reset your password if you forget it.
+            </p>
           </div>
 
           <!-- Password -->
