@@ -61,7 +61,10 @@ From Caspar, 29 Dec 2026. Applies to landing pages, posts, store copy and invita
 
 - **Lead with the broad idea:** "Notice your life", a place for the small good things you'd otherwise forget. Not "the opposite of a to-do list", which is narrow and confusing.
 - **Meditation timer:** it keeps a record of your practice, you own that data, and seeing your chain build helps you keep going. Counting up is a minor detail. Don't sell it.
-- **Tallies:** use examples someone would enjoy counting (sea swims, herons, times you made someone laugh). Not chores like pages read or glasses of water.
+- **Tallies:** use examples someone would enjoy counting (sea swims, herons, shooting stars). Not chores like pages read or glasses of water.
+- **Rhythms:** Ta-Da! shows you the rhythm of your days and gently helps you do more of what's good for you. Say that, not what happens when you miss a day, which means nothing to a newcomer.
+- **Start from the reader.** They don't know the free plan's limits, how long Caspar has used it or how it works inside, so don't compare against those. Ask what they'd like it to do for them.
+- **Plain, warm words.** "Free, forever", not "free for as long as it exists".
 
 ---
 

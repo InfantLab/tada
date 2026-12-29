@@ -36,12 +36,12 @@ const parts = [
   {
     icon: "✨",
     title: "Catch the moments",
-    detail: "Last night's dream, something you're grateful for, the traffic light that went green just as you got there.",
+    detail: "Last night's dream, something you're grateful for, a moment of pure magic.",
   },
   {
     icon: "📊",
     title: "Keep a tally",
-    detail: "Kettlebell swings, sea swims, herons, times you made someone laugh. If it's worth counting, count it.",
+    detail: "Kettlebell swings, sea swims, herons, shooting stars. If it's worth counting, count it.",
   },
 ];
 
@@ -91,21 +91,23 @@ const steps = [
     </ul>
 
     <p class="mt-5">
-      Together they show you the rhythm of your days. Miss one and nothing
-      breaks. There are no ads, and nobody to compare yourself with.
+      Together they show you the rhythm of your days, and gently help you do
+      more of what's good for you. There are no ads, and nobody to compare
+      yourself with.
     </p>
 
     <section class="mt-8">
       <h2 class="text-xl font-bold text-stone-800 dark:text-stone-100">Come in early</h2>
       <p class="mt-1">
-        I made Ta-Da! for myself and I've used it for a year. Now I'd love other
-        people to have it. The first 50 to make an account get the full version
-        free for as long as it exists. It's normally £12 a year, and it keeps
-        your whole history instead of the last 12 months.
+        What would you like to notice more of? What do you want to keep going?
+        You'll be one of the first people here, so there's still time to shape
+        Ta-Da! around you. If something doesn't fit your life,
+        <NuxtLink to="/feedback" class="underline text-tada-700 dark:text-tada-400">tell me</NuxtLink>
+        and I'll try to make it work.
       </p>
       <p class="mt-2">
-        There are no conditions. You don't have to test anything, send feedback
-        or write a review.
+        The first 50 people to make an account get the full version free,
+        forever. No strings attached.
       </p>
     </section>
 
@@ -155,8 +157,8 @@ const steps = [
         <a :href="STORE_URL" class="underline text-tada-700 dark:text-tada-400">Go straight to the app</a>.
       </p>
       <p class="mt-3 text-sm">
-        It would help me if you stayed in the test for two weeks, because Google
-        needs 12 people to do that before I can launch.
+        Before Ta-Da! can open to everyone, Google needs 12 people to stay in
+        the test for two weeks. It would be lovely if you were one of them.
       </p>
     </section>
 
@@ -178,10 +180,5 @@ const steps = [
         Show me how
       </NuxtLink>
     </section>
-
-    <p class="mt-8">
-      If something's confusing or missing,
-      <NuxtLink to="/feedback" class="underline text-tada-700 dark:text-tada-400">I'd like to hear about it</NuxtLink>.
-    </p>
   </div>
 </template>
