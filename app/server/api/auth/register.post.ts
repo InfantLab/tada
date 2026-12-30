@@ -3,13 +3,12 @@ import { createSession, setSessionCookie } from "~/server/utils/auth";
 import { db } from "~/server/db";
 import { users } from "~/server/db/schema";
 import { nanoid } from "nanoid";
-import { createStarterPresets } from "~/server/utils/starterPresets";
+import { setUpNewUser } from "~/server/utils/newUser";
 import { createLogger } from "~/server/utils/logger";
 import { hashPassword } from "~/server/utils/password";
 import { isEmailTaken, isUsernameTaken } from "~/server/utils/findUser";
 import { sendVerificationLink } from "~/server/utils/emailVerification";
 import { apiError, internalError } from "~/server/utils/response";
-import { upsertWeeklyRhythmSettings, refreshNextDueTimes } from "~/server/services/weekly-rhythms/settings";
 
 const logger = createLogger("api:auth:register");
 
@@ -93,26 +92,7 @@ export default defineEventHandler(async (event) => {
     const session = await createSession(userId);
     setSessionCookie(event, session.id);
 
-    try {
-      await createStarterPresets(userId);
-    } catch (presetsErr) {
-      // Non-fatal: the timer works without presets
-      logger.error("Failed to create starter presets", presetsErr);
-    }
-
-    // Auto-enable weekly celebrations + encouragement for new users
-    try {
-      await upsertWeeklyRhythmSettings(userId, {
-        celebrationEnabled: true,
-        encouragementEnabled: true,
-        celebrationTier: "stats_only",
-        onboardingCompletedAt: new Date().toISOString(),
-      });
-      await refreshNextDueTimes(userId);
-    } catch (settingsErr) {
-      // Non-fatal — user can enable manually in settings
-      logger.error("Failed to create default weekly rhythm settings", settingsErr);
-    }
+    await setUpNewUser(userId);
 
     // Not awaited, so a slow mail server can't hold up sign-up
     if (email) {

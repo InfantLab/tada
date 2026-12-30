@@ -21,6 +21,8 @@ export type AuthEventType =
   | "password_reset_complete"
   | "email_verification"
   | "email_change"
+  | "google_connected"
+  | "google_disconnected"
   | "admin:user_viewed"
   | "admin:user_updated"
   | "admin:password_reset_triggered"

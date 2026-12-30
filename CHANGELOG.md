@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Continue with Google** on the login and register pages. Existing users can connect Google from Settings → Account, or while logging in, so nobody ends up with a second, empty account. People who join with Google can set a password later. It stays hidden until the server has Google keys.
+
 ### Fixed
 
 - **Signing up saves your email.** Both sign-up forms now ask for one, and the server keeps it and sends a verification link. Before, the email was dropped, so new accounts couldn't sign in with it or reset a forgotten password. Android apps up to 0.8.2 can still sign up without one.

@@ -239,6 +239,10 @@ const lastUpdated = "December 2026";
           </li>
           <li class="flex items-start gap-2">
             <span class="text-tada-600 mt-1">•</span>
+            <span><strong>Google sign-in (optional)</strong> — If you continue with Google, Google tells us your name, email address and account ID, and knows that you use Ta-Da!. We store the email address and account ID, and never see your Google password</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-tada-600 mt-1">•</span>
             <span><strong>Your browser's speech service</strong> — In a browser, voice input may use Google (Chrome) or Apple (Safari) to recognise speech</span>
           </li>
           <li class="flex items-start gap-2">

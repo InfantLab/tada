@@ -588,6 +588,9 @@ describe("POST /api/auth/change-password", () => {
 
   it("should reject missing current password", async () => {
     setReadBody({ newPassword: "newpass456" });
+    mocks.db.limit.mockResolvedValueOnce([
+      { id: "user-1", username: "alice", passwordHash: "scrypt$oldhash", email: null },
+    ]);
 
     await expect(
       changePasswordHandler(authenticatedEvent()),
@@ -615,6 +618,9 @@ describe("POST /api/auth/change-password", () => {
       currentPassword: "samepass123",
       newPassword: "samepass123",
     });
+    mocks.db.limit.mockResolvedValueOnce([
+      { id: "user-1", username: "alice", passwordHash: "scrypt$oldhash", email: null },
+    ]);
 
     await expect(
       changePasswordHandler(authenticatedEvent()),

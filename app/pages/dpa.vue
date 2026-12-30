@@ -291,6 +291,11 @@ const effectiveDate = "February 1, 2026";
                 <td class="py-3">Push notifications (Android app only)</td>
                 <td class="py-3">USA</td>
               </tr>
+              <tr class="border-b border-stone-100 dark:border-stone-800">
+                <td class="py-3">Google (Sign in with Google)</td>
+                <td class="py-3">Logging in (only if you choose it)</td>
+                <td class="py-3">USA</td>
+              </tr>
               <tr>
                 <td class="py-3">Email Service Provider</td>
                 <td class="py-3">Transactional emails</td>

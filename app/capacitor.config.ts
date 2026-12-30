@@ -57,6 +57,15 @@ const config: CapacitorConfig = {
       splashFullScreen: true,
       splashImmersive: false,
     },
+    // Google only: the others would add their SDKs to the app
+    SocialLogin: {
+      providers: {
+        google: true,
+        facebook: false,
+        apple: false,
+        twitter: false,
+      },
+    },
     LocalNotifications: {
       iconColor: "#10b981",
       smallIcon: "ic_stat_notify",

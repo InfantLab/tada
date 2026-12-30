@@ -1,5 +1,10 @@
 <script setup lang="ts">
-/** Account settings: plan, email, password, log out */
+import {
+  useGoogleSignIn,
+  type GoogleStatus,
+} from "~/composables/useGoogleSignIn";
+
+/** Account settings: plan, email, Google, password, log out */
 interface SettingsUser {
   id: string;
   username: string;
@@ -12,6 +17,17 @@ const currentUser = defineModel<SettingsUser>("user", { required: true });
 
 const { success: showSuccess, error: showError } = useToast();
 const isCloudMode = useRuntimeConfig().public.isCloudMode;
+
+const googleStatus = ref<GoogleStatus | null>(null);
+const { loadStatus } = useGoogleSignIn();
+onMounted(async () => {
+  googleStatus.value = await loadStatus();
+});
+
+// People who joined through Google have no password until they set one
+const needsFirstPassword = computed(
+  () => !!googleStatus.value?.connected && !googleStatus.value.hasPassword,
+);
 
 const isLoggingOut = ref(false);
 const showPasswordForm = ref(false);
@@ -47,7 +63,7 @@ async function changePassword() {
   passwordError.value = null;
   passwordSuccess.value = false;
 
-  if (!passwordForm.value.currentPassword) {
+  if (!needsFirstPassword.value && !passwordForm.value.currentPassword) {
     passwordError.value = "Current password is required";
     return;
   }
@@ -73,12 +89,13 @@ async function changePassword() {
     await $fetch<unknown>("/api/auth/change-password", {
       method: "POST",
       body: {
-        currentPassword: passwordForm.value.currentPassword,
+        currentPassword: passwordForm.value.currentPassword || undefined,
         newPassword: passwordForm.value.newPassword,
       },
     });
 
     passwordSuccess.value = true;
+    if (googleStatus.value) googleStatus.value.hasPassword = true;
     passwordForm.value = {
       currentPassword: "",
       newPassword: "",
@@ -254,6 +271,8 @@ async function logout() {
       </p>
     </div>
 
+    <SettingsGoogleAccount v-model:status="googleStatus" />
+
     <!-- Change password: the form stays folded until asked for -->
     <div class="p-4">
       <button
@@ -262,12 +281,13 @@ async function logout() {
         :aria-expanded="showPasswordForm"
         @click="showPasswordForm = !showPasswordForm"
       >
-        Change password
+        {{ needsFirstPassword ? "Set a password" : "Change password" }}
         <span class="text-stone-400" aria-hidden="true">{{ showPasswordForm ? "−" : "+" }}</span>
       </button>
       <form v-if="showPasswordForm" class="mt-3" @submit.prevent="changePassword">
         <div class="space-y-3">
           <input
+            v-if="!needsFirstPassword"
             v-model="passwordForm.currentPassword"
             type="password"
             placeholder="Current password"
@@ -293,13 +313,13 @@ async function logout() {
           :disabled="isChangingPassword"
             class="w-full py-2 px-4 bg-tada-600 hover:opacity-90 text-stone-900 font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
             >
-            {{ isChangingPassword ? "Changing..." : "Change Password" }}
+            {{ isChangingPassword ? "Saving..." : needsFirstPassword ? "Set Password" : "Change Password" }}
           </button>
           <p
             v-if="passwordSuccess"
             class="text-sm text-green-600 dark:text-green-400"
           >
-            Password changed successfully
+            Password saved
           </p>
           <p
             v-if="passwordError"

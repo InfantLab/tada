@@ -7,13 +7,14 @@ import { hashPassword, verifyPassword } from "~/server/utils/password";
 import { sendEmail, isEmailConfigured } from "~/server/utils/email";
 import { passwordChangedEmail } from "~/server/templates/email";
 import { logAuthEvent } from "~/server/utils/authEvents";
+import { assertOwnOrigin } from "~/server/utils/googleAuth";
 import { createSession, setSessionCookie } from "~/server/utils/auth";
 import { unauthorized, apiError, internalError } from "~/server/utils/response";
 
 const logger = createLogger("api:auth:change-password");
 
 interface ChangePasswordBody {
-  currentPassword: string;
+  currentPassword?: string; // absent when a Google account sets its first password
   newPassword: string;
 }
 
@@ -30,12 +31,6 @@ export default defineEventHandler(async (event) => {
     const body = (await readBody(event)) as ChangePasswordBody;
 
     // Validate input
-    if (!body.currentPassword || typeof body.currentPassword !== "string") {
-      throw createError(
-        apiError(event, "CURRENT_PASSWORD_REQUIRED", "Current password is required", 400)
-      );
-    }
-
     if (!body.newPassword || typeof body.newPassword !== "string") {
       throw createError(
         apiError(event, "NEW_PASSWORD_REQUIRED", "New password is required", 400)
@@ -48,12 +43,6 @@ export default defineEventHandler(async (event) => {
       );
     }
 
-    if (body.currentPassword === body.newPassword) {
-      throw createError(
-        apiError(event, "PASSWORD_UNCHANGED", "New password must be different from current password", 400)
-      );
-    }
-
     // Get user from database to verify current password
     const existingUser = await db
       .select()
@@ -61,31 +50,46 @@ export default defineEventHandler(async (event) => {
       .where(eq(users.id, user.id))
       .limit(1);
 
-    if (existingUser.length === 0 || !existingUser[0]?.passwordHash) {
+    const dbUser = existingUser[0];
+    if (!dbUser) {
       throw createError(
         apiError(event, "PASSWORD_VERIFICATION_FAILED", "Unable to verify current password", 400)
       );
     }
 
-    const dbUser = existingUser[0];
+    // Accounts made with Google have no password to check until they set one
+    if (dbUser.passwordHash) {
+      if (!body.currentPassword || typeof body.currentPassword !== "string") {
+        throw createError(
+          apiError(event, "CURRENT_PASSWORD_REQUIRED", "Current password is required", 400)
+        );
+      }
 
-    // Verify current password
-    const validPassword = await verifyPassword(
-      body.currentPassword,
-      dbUser.passwordHash!
-    );
+      if (body.currentPassword === body.newPassword) {
+        throw createError(
+          apiError(event, "PASSWORD_UNCHANGED", "New password must be different from current password", 400)
+        );
+      }
 
-    if (!validPassword) {
-      await logAuthEvent({
-        event,
-        userId: user.id,
-        eventType: "password_change",
-        metadata: { success: false, reason: "invalid_current_password" },
-      });
-
-      throw createError(
-        apiError(event, "INVALID_CURRENT_PASSWORD", "Current password is incorrect", 400)
+      const validPassword = await verifyPassword(
+        body.currentPassword,
+        dbUser.passwordHash
       );
+
+      if (!validPassword) {
+        await logAuthEvent({
+          event,
+          userId: user.id,
+          eventType: "password_change",
+          metadata: { success: false, reason: "invalid_current_password" },
+        });
+
+        throw createError(
+          apiError(event, "INVALID_CURRENT_PASSWORD", "Current password is incorrect", 400)
+        );
+      }
+    } else {
+      assertOwnOrigin(event);
     }
 
     // Hash the new password

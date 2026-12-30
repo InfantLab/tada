@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import { useToast } from "~/composables/useToast";
+import {
+  GOOGLE_MESSAGES,
+  useGoogleSignIn,
+  type GoogleStatus,
+} from "~/composables/useGoogleSignIn";
 
 definePageMeta({
   layout: "default",
@@ -26,6 +31,25 @@ onMounted(async () => {
     requireEmail.value = true;
   }
 });
+
+const { loadStatus, continueWithGoogle } = useGoogleSignIn();
+const google = ref<GoogleStatus | null>(null);
+const isGoogleBusy = ref(false);
+onMounted(async () => {
+  google.value = await loadStatus();
+});
+
+async function startGoogle() {
+  if (!google.value?.clientId) return;
+  isGoogleBusy.value = true;
+  const result = await continueWithGoogle(google.value.clientId, "login");
+  if (result === "leaving") return;
+  isGoogleBusy.value = false;
+  if (result === "signed_in") await navigateTo("/");
+  // The login page holds the "create or connect" step
+  else if (result === "new") await navigateTo("/login?google=new");
+  else if (GOOGLE_MESSAGES[result]) showError(GOOGLE_MESSAGES[result]);
+}
 
 async function handleRegister() {
   // Validation
@@ -86,6 +110,13 @@ async function handleRegister() {
         </h1>
         <p class="text-stone-600 dark:text-stone-400">
           Start celebrating what you do, not chasing what you don't.
+        </p>
+      </div>
+
+      <div v-if="google?.enabled">
+        <GoogleButton :busy="isGoogleBusy" @click="startGoogle" />
+        <p class="mt-6 text-center text-sm text-stone-500 dark:text-stone-400">
+          or choose a password
         </p>
       </div>
 

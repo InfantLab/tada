@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 // ============================================================================
@@ -37,6 +37,49 @@ export const sessions = sqliteTable("sessions", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   expiresAt: integer("expires_at").notNull(),
+});
+
+// ============================================================================
+// Sign-in providers - accounts linked to an outside login (Google)
+// ============================================================================
+
+export const oauthAccounts = sqliteTable(
+  "oauth_accounts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(), // "google"
+    providerUserId: text("provider_user_id").notNull(), // Google's "sub": permanent, unlike an email
+    email: text("email"), // Shown in Settings; never used to find the account
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`(datetime('now'))`),
+  },
+  (table) => [
+    uniqueIndex("oauth_accounts_provider_user_unique").on(
+      table.provider,
+      table.providerUserId,
+    ),
+    uniqueIndex("oauth_accounts_user_provider_unique").on(
+      table.userId,
+      table.provider,
+    ),
+  ],
+);
+
+// Proven Google sign-ins waiting for the person to create or connect an account
+export const oauthPending = sqliteTable("oauth_pending", {
+  tokenHash: text("token_hash").primaryKey(), // SHA-256 of the cookie value
+  provider: text("provider").notNull(),
+  providerUserId: text("provider_user_id").notNull(),
+  email: text("email"),
+  emailTrusted: integer("email_trusted", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  name: text("name"),
+  expiresAt: integer("expires_at").notNull(), // Unix seconds
 });
 
 // ============================================================================

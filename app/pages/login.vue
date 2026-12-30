@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+  GOOGLE_MESSAGES,
+  useGoogleSignIn,
+  type GoogleStatus,
+} from "~/composables/useGoogleSignIn";
+
 definePageMeta({
   layout: "default",
 });
@@ -29,6 +35,97 @@ function goToDestination() {
     typeof target === "string" && /^\/(?![/\\])/.test(target);
   // The browser keeps the #section through the redirect to this page
   return navigateTo(isInternalPath ? `${target}${route.hash ?? ""}` : "/");
+}
+
+// ─── Continue with Google ───────────────────────────────────────────────────
+const { loadStatus, continueWithGoogle } = useGoogleSignIn();
+const google = ref<GoogleStatus | null>(null);
+const isGoogleBusy = ref(false);
+// "choose": Google knows them, we don't. "connect": logging in to link the two.
+const googleStep = ref<"none" | "choose" | "connect">("none");
+const googleUsername = ref("");
+const pendingEmail = computed(
+  () => google.value?.pending?.email ?? "your Google account",
+);
+
+async function showGoogleResult(result: unknown) {
+  if (result === "new") {
+    google.value = await loadStatus();
+    if (google.value?.pending) {
+      googleUsername.value = google.value.pending.suggestedUsername;
+      googleStep.value = "choose";
+    } else {
+      error.value = "That took a while. Please continue with Google again.";
+    }
+  } else if (typeof result === "string") {
+    error.value = GOOGLE_MESSAGES[result] ?? null;
+  }
+}
+
+onMounted(async () => {
+  google.value = await loadStatus();
+  await showGoogleResult(route.query["google"]);
+});
+
+async function startGoogle() {
+  if (!google.value?.clientId) return;
+  error.value = null;
+  isGoogleBusy.value = true;
+  const target = route.query["redirect"];
+  const result = await continueWithGoogle(
+    google.value.clientId,
+    "login",
+    typeof target === "string" ? target : "/",
+  );
+  if (result === "leaving") return;
+  isGoogleBusy.value = false;
+  if (result === "signed_in") goToDestination();
+  else await showGoogleResult(result);
+}
+
+async function createWithGoogle() {
+  error.value = null;
+  isLoading.value = true;
+  try {
+    await $fetch<unknown>("/api/auth/google/register", {
+      method: "POST",
+      body: {
+        username: googleUsername.value,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    });
+    window.umami?.track("sign_up");
+    goToDestination();
+  } catch (err: unknown) {
+    const data = (err as { data?: { statusMessage?: string } }).data;
+    error.value = data?.statusMessage || "Couldn't create your account";
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+function connectExisting() {
+  error.value = null;
+  mode.value = "login";
+  googleStep.value = "connect";
+}
+
+// The login itself worked, so a problem here is reported without blocking it
+async function connectAfterLogin() {
+  const { success: showSuccess, error: showError } = useToast();
+  try {
+    const { result } = await $fetch<{ result: string }>(
+      "/api/auth/google/connect",
+      { method: "POST" },
+    );
+    if (result === "connected") {
+      showSuccess("Google connected. Use it to log in next time.");
+    } else {
+      showError(GOOGLE_MESSAGES[result] ?? "Couldn't connect Google.");
+    }
+  } catch {
+    showError("You're logged in, but Google didn't connect. Try from Settings.");
+  }
 }
 
 // Always show the toggle.
@@ -134,6 +231,8 @@ async function handleSubmit() {
       throw new Error(msg);
     }
 
+    if (googleStep.value === "connect") await connectAfterLogin();
+
     console.log("[TADA] login: success, navigating");
     const redirect = useRoute().query["redirect"] as string | undefined;
     navigateTo(redirect || "/");
@@ -160,7 +259,13 @@ async function handleSubmit() {
           class="h-24 w-auto mx-auto mb-4"
         />
         <p class="text-text-light-secondary dark:text-text-dark-secondary">
-          {{ mode === "login" ? "Welcome back" : "Create your account" }}
+          {{
+            googleStep === "choose"
+              ? "Nearly there"
+              : mode === "login"
+                ? "Welcome back"
+                : "Create your account"
+          }}
         </p>
       </div>
 
@@ -168,7 +273,82 @@ async function handleSubmit() {
       <div
         class="bg-pearl-mist dark:bg-cosmic-indigo rounded-xl shadow-lg p-8 border border-text-light-muted/20 dark:border-text-dark-muted/20"
       >
-        <form class="space-y-6" @submit.prevent="handleSubmit">
+        <!-- Google knows them, but no account here is connected yet -->
+        <form
+          v-if="googleStep === 'choose'"
+          class="space-y-6"
+          @submit.prevent="createWithGoogle"
+        >
+          <p class="text-text-light-primary dark:text-text-dark-primary">
+            No Ta-Da! account is connected to
+            <strong>{{ pendingEmail }}</strong> yet.
+          </p>
+          <button
+            type="button"
+            class="w-full py-3 px-4 rounded-lg border border-tada-600 text-text-light-primary dark:text-text-dark-primary font-medium"
+            @click="connectExisting"
+          >
+            I already have an account
+          </button>
+          <div
+            class="border-t border-text-light-muted/20 dark:border-text-dark-muted/20 pt-6"
+          >
+            <label
+              for="google-username"
+              class="block text-sm font-medium text-text-light-primary dark:text-text-dark-primary mb-2"
+            >
+              New here? Pick a username
+            </label>
+            <input
+              id="google-username"
+              v-model="googleUsername"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="31"
+              required
+              class="w-full px-4 py-3 rounded-lg border border-text-light-muted/30 dark:border-text-dark-muted/30 bg-pearl-base dark:bg-cosmic-void text-text-light-primary dark:text-text-dark-primary"
+            />
+          </div>
+          <p
+            v-if="error"
+            role="alert"
+            class="text-sm text-text-light-primary dark:text-text-dark-primary"
+          >
+            {{ error }}
+          </p>
+          <button
+            type="submit"
+            :disabled="isLoading"
+            class="w-full py-3 px-4 bg-tada-600 hover:bg-gold-line text-text-light-primary dark:text-cosmic-void font-medium rounded-lg transition-colors disabled:opacity-50"
+          >
+            {{ isLoading ? "Creating..." : "Create my account" }}
+          </button>
+        </form>
+
+        <p
+          v-if="googleStep === 'connect'"
+          class="mb-6 text-sm text-text-light-primary dark:text-text-dark-primary"
+        >
+          Log in as usual, and we'll connect <strong>{{ pendingEmail }}</strong>
+          for next time.
+        </p>
+
+        <div v-if="googleStep === 'none' && google?.enabled" class="mb-6">
+          <GoogleButton :busy="isGoogleBusy" @click="startGoogle" />
+          <p
+            class="mt-6 text-center text-sm text-text-light-secondary dark:text-text-dark-secondary"
+          >
+            or use a password
+          </p>
+        </div>
+
+        <form
+          v-if="googleStep !== 'choose'"
+          class="space-y-6"
+          @submit.prevent="handleSubmit"
+        >
           <!-- Username -->
           <div>
             <label
@@ -301,7 +481,7 @@ async function handleSubmit() {
         </form>
 
         <!-- Toggle Mode -->
-        <div v-if="hasUsers" class="mt-6 text-center">
+        <div v-if="hasUsers && googleStep === 'none'" class="mt-6 text-center">
           <button
             type="button"
             class="text-sm text-tada-700 hover:text-gold-line dark:text-tada-300 dark:hover:text-gold-amber transition-colors"
