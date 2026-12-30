@@ -59,7 +59,7 @@ export default defineNuxtConfig({
   // e.g. NUXT_PUBLIC_APP_URL=https://tada.living
   runtimeConfig: {
     public: {
-      appName: "Tada",
+      appName: "Ta-Da!",
       appVersion: pkg.version,
       gitShortHash: _gitShortHash,
       buildTime: _buildTime,
@@ -165,7 +165,7 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: "en",
       },
-      title: "Tada",
+      title: "Ta-Da!",
       meta: [
         {
           name: "description",
@@ -174,6 +174,7 @@ export default defineNuxtConfig({
         },
         { name: "theme-color", content: "#10b981" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
+        { name: "application-name", content: "Ta-Da!" },
         { name: "apple-mobile-web-app-title", content: "Ta-Da!" },
         { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       ],

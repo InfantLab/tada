@@ -421,7 +421,7 @@ const statusAnnouncement = computed(() => {
       class="voice-recorder__mode"
     >
       <span class="text-xs text-gray-500">
-        {{ mode === "tada" ? "🎯 Tada mode" : "📝 Journal mode" }}
+        {{ mode === "tada" ? "🎯 Ta-Da! mode" : "📝 Journal mode" }}
       </span>
     </div>
 
