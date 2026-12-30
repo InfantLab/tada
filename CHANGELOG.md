@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-30
+
 ### Added
 
 - **Continue with Google** on the login and register pages. Existing users can connect Google from Settings → Account, or while logging in, so nobody ends up with a second, empty account. People who join with Google can set a password later. It stays hidden until the server has Google keys.
